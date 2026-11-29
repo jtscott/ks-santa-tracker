@@ -15,10 +15,21 @@ It runs entirely on the kiosk, from its clock and time zone. There is no network
 
 ## Installation
 
+### Community Plugins (Recommended)
+
+Santa Tracker is listed in [Community Plugins](https://kiosksatellite.com/plugins/). Use the button below to open it in your Kiosk Satellite and install it.
+
+[![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=jtscott/ks-santa-tracker)
+
+Or search for `Santa Tracker` in **Settings > Plugin Manager > Browse plugins** in Kiosk Satellite.
+
+### Manual
+
 1. Open **Settings > Plugin Manager** in Kiosk Satellite and turn on **Enable Plugins**.
 2. Choose **Add plugin**, paste `https://github.com/jtscott/ks-santa-tracker` and choose **Preview**.
 3. Review the plugin and choose **Trust and install**, then enable it.
-4. Open **Settings > Screensaver > Screensaver mode** and choose **Christmas Countdown (Santa Tracker)**. It also works in screensaver schedules.
+
+Then open **Settings > Screensaver > Screensaver mode** and choose **Christmas Countdown (Santa Tracker)**. It also works in screensaver schedules.
 
 To see every screen now, set **Preview** in the plugin's settings to Advent, Live, Bedtime and so on. Set it back to Off when you're done.
 
