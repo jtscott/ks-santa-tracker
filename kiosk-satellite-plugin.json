@@ -3,13 +3,14 @@
   "apiVersion": 1,
   "id": "santa-tracker",
   "name": "Santa Tracker",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "minAndroidSdk": 26,
   "minAppVersion": "2026.11.1",
   "entryClass": "santa.ks.SantaPlugin",
   "description": "A Christmas screensaver. It counts the sleeps to Christmas Eve, shows an advent calendar in December where today's door jiggles until a tap opens it, counts down to Santa's takeoff, then follows him around the world on Christmas Eve. A bedtime banner nudges kids to bed and keeps them there until morning. It runs entirely on the kiosk, with no network or Home Assistant access.",
   "author": "jtscott",
   "license": "Apache-2.0",
+  "icon": "icon.png",
   "capabilities": [
     "screensaver"
   ],

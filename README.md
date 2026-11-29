@@ -130,4 +130,6 @@ To test a local build, install `dist/santa-tracker-<version>.zip` with **Plugin 
 
 Releases are built by GitHub Actions: publishing a GitHub release tagged `vX.Y.Z` runs `.github/workflows/build.yml`, which tests, builds and attaches the manifest, ZIP and checksum.
 
+The icon is drawn in `docs/icon.svg`; after changing it, render `assets/icon.png` with `sips -s format png docs/icon.svg --out assets/icon.png` on macOS.
+
 The design and every review are in [docs/DESIGN.md](docs/DESIGN.md). The screenshots are the web page rendered at 1280 × 800 in New York time.
