@@ -1,0 +1,190 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+:root { --sky-top: #0b1330; --sky-bot: #1b2a5a; --ink: #f4f1ea; --ink-dim: #aab3d6; --gold: #ffcc4d; --ribbon: rgba(255,214,120,.62);
+  --display: Georgia, "Noto Serif", serif; }
+/* The Look setting's font for numbers and titles. Android's own families: serif, casual, cursive, serif-monospace. */
+/* Lining figures in every display font: Georgia's old-style 4 drops below the line. */
+.big, .door, .flap, .card .city, .card .presents { font-variant-numeric: lining-nums; }
+.font-clean { --display: system-ui, Roboto, sans-serif; }
+.font-playful { --display: casual, "Comic Sans MS", cursive; }
+.font-script { --display: cursive; }
+.font-typewriter { --display: serif-monospace, "Cutive Mono", "Courier New", monospace; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: radial-gradient(ellipse at 50% 120%, var(--sky-bot), var(--sky-top) 70%); color: var(--ink);
+  font-family: system-ui, Roboto, sans-serif; }
+
+/* A fixed 1280 × 800 stage scaled to fit, so Now Playing's smaller viewport keeps the same layout. */
+/* Fixed, so the unscaled stage can't widen a phone's layout viewport. */
+#stage { position: fixed; left: 50%; top: 50%; width: 1280px; height: 800px; overflow: hidden; transform-origin: 50% 50%; }
+/* Pseudo-elements too: * doesn't match them, and play state doesn't inherit. */
+.paused *, .paused *::before, .paused *::after { animation-play-state: paused !important; }
+
+/* Scenery: drawn once and never animated, so it costs nothing after the first paint. */
+.sky, .aurora, .pines, .ground, .garland { position: absolute; left: 0; pointer-events: none; }
+.sky { top: 0; width: 100%; height: 100%; }
+.sky svg { width: 100%; height: 100%; fill: #ffffff; }
+.aurora { top: 40px; width: 100%; height: 300px;
+  background: radial-gradient(ellipse 45% 40% at 28% 45%, rgba(76,217,140,.13), rgba(76,217,140,0) 70%),
+    radial-gradient(ellipse 40% 35% at 70% 35%, rgba(124,160,255,.11), rgba(124,160,255,0) 70%); }
+.pines { bottom: 8px; width: 100%; height: 60px; fill: #0d1636; }
+.ground { bottom: 0; width: 100%; height: 10px; background: rgba(220,230,255,.16); }
+#stage .p, #stage.portrait .l { display: none; }
+#stage.portrait .p { display: block; }
+
+/* Fairy lights. Each group is its own layer, so dimming it is a cheap opacity change. */
+.garland { top: 0; width: 100%; height: 46px; }
+.garland svg { position: absolute; width: 100%; height: 46px; }
+.garland path { fill: none; stroke: rgba(255,232,185,.3); stroke-width: 1.5; }
+.ga, .gb { position: absolute; top: 0; left: 0; width: 100%; height: 46px; will-change: opacity; animation: twinkle 8s ease-in-out infinite; }
+.gb { animation-delay: -4s; }
+.garland i { position: absolute; width: 9px; height: 13px; margin-left: -4.5px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; }
+/* Bright for about 4 seconds, then a short dim while the other group shines, as AdventView's lights. */
+@keyframes twinkle { 0%, 45% { opacity: 1; } 50%, 95% { opacity: .4; } }
+
+/* Snow is CSS only: cheap to run all day. */
+.snow { position: absolute; top: -240px; right: 0; bottom: 0; left: 0; pointer-events: none;
+  background-image: radial-gradient(2px 2px at 20px 30px, rgba(255,255,255,.6), transparent), radial-gradient(1.5px 1.5px at 140px 90px, rgba(255,255,255,.53), transparent),
+    radial-gradient(2.5px 2.5px at 260px 40px, rgba(255,255,255,.67), transparent), radial-gradient(1.5px 1.5px at 330px 160px, rgba(255,255,255,.47), transparent),
+    radial-gradient(2px 2px at 80px 200px, rgba(255,255,255,.53), transparent);
+  background-size: 380px 240px; animation: fall 18s linear infinite; }
+.snow.b { background-size: 520px 240px; opacity: .6; animation-duration: 30s; }
+@keyframes fall { to { transform: translateY(240px); } }
+
+.center { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+/* The team flies across the moon as a silhouette, wholly inside it: dark on the night sky would vanish. Lower than
+   the corner, which KS overlays such as the weather use. */
+.moon { position: absolute; right: 110px; top: 250px; width: 190px; height: 190px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 35% 35%, #fff8e1, #e8dcb0 60%, #c9bb8a); box-shadow: 0 0 80px 20px rgba(255,240,200,.15); }
+.team { width: 150px; height: 50px; transform: rotate(-10deg); fill: #141a2e; overflow: visible; } /* Rudolph's glow reaches past the edge */
+.team .line, .team .leg, .team .antler { fill: none; stroke: #141a2e; stroke-linecap: round; stroke-linejoin: round; }
+.team .line { stroke-width: 1.2; }
+.team .leg { stroke-width: 1.5; }
+.team .antler { stroke-width: 1.1; }
+.team .nose { fill: #ff2a3d; }
+.team .glow { fill: #ff4d5e; opacity: .35; }
+.big { font-family: var(--display); font-size: 220px; font-weight: 700; line-height: 1; letter-spacing: -6px; text-shadow: 0 0 40px rgba(255,204,77,.35); }
+.big.count { font-size: 160px; letter-spacing: -3px; color: #ffe082; font-variant-numeric: lining-nums tabular-nums; }
+.sub { font-size: 34px; margin-top: 8px; }
+.meta { font-size: 22px; color: var(--ink-dim); margin-top: 16px; }
+.cd { font-weight: 600; color: var(--gold); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.big .cd { font-weight: 700; color: inherit; }
+.big.count.secs { font-size: 120px; letter-spacing: -2px; }
+.portrait .big.count.secs { font-size: 88px; }
+/* Our house sits beside Next stop in landscape, so the card stays as short as before, and stacks below it in portrait. */
+.card .house { font-size: 24px; font-weight: 600; }
+.card .house .cd { color: inherit; font-weight: inherit; }
+.now.house { width: 600px; }
+.pair .a, .pair .b { display: inline-block; vertical-align: top; }
+.pair .a { width: 340px; margin-right: 24px; }
+.pair .b { width: 180px; } /* 600 less padding and borders, less the gap and Next stop */
+.portrait .pair .a, .portrait .pair .b { display: block; width: auto; margin-right: 0; }
+.label { margin-top: 40px; font-size: 18px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-dim); }
+.door24 { font-size: 120px; line-height: 1.1; }
+
+/* Advent grid: starts below where the KS clock and At a Glance usually sit. */
+.advent { position: absolute; left: 50%; top: 160px; transform: translateX(-50%); display: grid; grid-template-columns: repeat(6, 136px); grid-gap: 14px; gap: 14px; }
+/* Closed doors are wrapped presents: a gold ribbon each way, crossing under a bow, beside the number. As AdventView.drawClosed. */
+.door, .flap { font-family: var(--display); }
+.door { height: 104px; border-radius: 14px; position: relative; display: flex; align-items: center; justify-content: center;
+  font-size: 42px; font-weight: 700; color: #f7e7c6; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+.c0 { --c1: #a3262f; --c2: #7d1820; }
+.c1 { --c1: #22704e; --c2: #164d36; }
+.c2 { --c1: #2a3f82; --c2: #1c2b5c; }
+.door.c0, .door.c1, .door.c2, .flap { box-shadow: inset 0 0 0 2px rgba(255,214,120,.55);
+  background: linear-gradient(90deg, rgba(0,0,0,0) 71%, var(--ribbon) 71%, var(--ribbon) 80%, rgba(0,0,0,0) 80%),
+    linear-gradient(180deg, rgba(0,0,0,0) 68%, var(--ribbon) 68%, var(--ribbon) 80%, rgba(0,0,0,0) 80%), linear-gradient(160deg, var(--c1), var(--c2)); }
+.flap { box-shadow: inset 0 0 0 3px var(--gold); } /* today's door, as AdventView.drawClosed */
+.door.c0::after, .door.c1::after, .door.c2::after, .flap::after { content: "🎀"; position: absolute; left: 103px; top: 77px; font-size: 22px;
+  transform: translate(-50%, -50%); text-shadow: none; }
+.door.open { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 2px rgba(255,255,255,.12); font-size: 52px; font-weight: 400; }
+.door small { position: absolute; left: 10px; top: 6px; font-size: 15px; color: var(--ink-dim); font-weight: 600; text-shadow: none; }
+.door.today { background: rgba(255,204,77,.12); box-shadow: inset 0 0 0 3px var(--gold), 0 0 40px rgba(255,204,77,.35); font-size: 60px; }
+/* Today's door jiggles to say "this one", then swings open, once each time it is drawn. */
+.flap { position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 42px; font-weight: 700;
+  color: #f7e7c6; transform-origin: left; backface-visibility: hidden;
+  animation: jiggle .45s ease-in-out .3s 6, swing 1.5s ease-in-out 3.2s forwards; }
+@keyframes jiggle { 25% { transform: rotate(-6deg) scale(1.04); } 75% { transform: rotate(6deg) scale(1.04); } }
+@keyframes swing { to { transform: perspective(400px) rotateY(-105deg); opacity: .85; } }
+/* Once it has swung open, eight gold sparks fly out and fade, as AdventView.drawBurst. */
+.burst { position: absolute; left: 50%; top: 50%; z-index: 2; pointer-events: none; }
+.burst span { position: absolute; left: 0; top: 0; }
+.burst i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #ffe08a;
+  box-shadow: 0 0 8px 2px rgba(255,204,77,.8); opacity: 0; animation: spark .9s ease-out 4.5s forwards; }
+@keyframes spark { 0% { transform: translateY(0) scale(.4); opacity: 1; } 100% { transform: translateY(-84px) scale(1); opacity: 0; } }
+
+.caption { position: absolute; left: 0; right: 0; top: 640px; text-align: center; padding: 0 24px; }
+.caption .line { font-size: 30px; }
+.caption .line b { color: var(--gold); font-family: var(--display); }
+
+/* Portrait phones and tablets: a tall stage with doors 4 across, matching Advent.Layout. */
+#stage.portrait { width: 800px; height: 1280px; }
+.portrait .advent { top: 200px; grid-template-columns: repeat(4, 136px); }
+.portrait .caption { top: 920px; padding: 0 24px; }
+.portrait .big { font-size: 180px; }
+.portrait .big.count { font-size: 130px; }
+.portrait .sub { font-size: 30px; padding: 0 24px; }
+.portrait .moon { right: 60px; top: 260px; }
+.preview { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); font-size: 14px; padding: 3px 12px; border-radius: 99px;
+  background: rgba(255,204,77,.2); color: var(--gold); }
+
+/* Live map and Home. The map is 360 × 160 units (85°N to 75°S), kept in proportion on both stages. */
+.map { position: absolute; left: 0; top: 116px; width: 1280px; height: 569px; }
+.portrait .map { top: 250px; width: 800px; height: 356px; }
+.map img, .map svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.map .stop { fill: #5d72b8; }
+.map .seen { fill: #ffe08a; }
+.map .trail { fill: none; stroke: #ffcc4d; stroke-width: .6; stroke-linejoin: round; opacity: .9; }
+.map .trail-glow { fill: none; stroke: #ffe08a; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; opacity: .18; }
+/* The moon's team in gold. The reindeer lead west, so the point on the map is the sleigh, 77% along. No glow filter:
+   a filter would repaint the whole team every frame of the beacon. */
+.sleigh { position: absolute; width: 108px; height: 36px; transform: translate(-77%, -60%); }
+.sleigh .team { width: 108px; height: 36px; transform: none; fill: #ffe08a; }
+.sleigh .team .line, .sleigh .team .leg, .sleigh .team .antler { stroke: #ffe08a; }
+.portrait .sleigh, .portrait .sleigh .team { width: 90px; height: 30px; }
+.beacon { position: absolute; left: 77%; top: 50%; width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%;
+  border: 2px solid rgba(255,224,138,.9); will-change: transform, opacity; animation: beacon 2.4s ease-out infinite; }
+@keyframes beacon { 0% { transform: scale(.3); opacity: .9; } 100% { transform: scale(1.5); opacity: 0; } }
+
+.card { position: absolute; background: rgba(8,12,32,.62); border: 1px solid rgba(255,255,255,.12); border-radius: 18px; padding: 20px 26px; }
+.card .label { margin-top: 0; font-size: 14px; }
+.card .city { font-family: var(--display); font-size: 40px; font-weight: 700; line-height: 1.15; }
+.card .region { font-size: 20px; color: var(--ink-dim); }
+.card .next-label { margin-top: 16px; }
+.card .next { font-size: 24px; font-weight: 600; }
+.card .presents { font-family: var(--display); font-size: 52px; font-weight: 700; color: var(--gold); font-variant-numeric: lining-nums tabular-nums;
+  text-shadow: 0 0 24px rgba(255,204,77,.4); }
+.now { left: 40px; bottom: 40px; width: 460px; }
+.gifts { right: 40px; bottom: 40px; text-align: right; }
+.portrait .now { left: 40px; right: 40px; width: auto; top: 660px; bottom: auto; }
+.portrait .gifts { left: 40px; right: 40px; bottom: 80px; text-align: left; }
+.live { display: inline-block; font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+.live::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: #ff4d5e;
+  box-shadow: 0 0 10px #ff4d5e; vertical-align: middle; }
+.home { position: static; text-align: center; padding: 34px 54px; }
+.portrait .home { margin: 0 40px; }
+.credit { position: absolute; right: 22px; bottom: 14px; font-size: 13px; color: rgba(255,255,255,.45); }
+
+/* Bedtime banner: its own layer over the stage, the same size and scale, so Sleep can dim the stage under it. */
+#banner { position: fixed; left: 50%; top: 50%; width: 1280px; height: 800px; transform-origin: 50% 50%; pointer-events: none; }
+#banner.portrait { width: 800px; height: 1280px; }
+/* max-content: positioned at left: 50%, it would otherwise shrink to fit half the stage. */
+.banner { position: absolute; left: 50%; top: 20px; transform: translateX(-50%); width: max-content; max-width: 1200px; padding: 14px 30px; border-radius: 99px;
+  display: flex; align-items: center; font-size: 24px; font-weight: 600; line-height: 1.25; overflow-wrap: break-word; overflow-wrap: anywhere; /* anywhere is WebView 80+ */
+  background: rgba(8,12,32,.72); border: 2px solid rgba(255,204,77,.35); }
+#banner.portrait .banner { top: 96px; max-width: 720px; }
+/* The emoji sits in a gold badge. Margins, not flex gap: older WebViews lack it. As AdventView.drawBanner. */
+.banner .e { flex: none; white-space: nowrap; font-size: 34px; line-height: 52px; height: 52px; min-width: 52px; padding: 0 8px; margin: 0 14px 0 -16px; border-radius: 26px; text-align: center;
+  background: rgba(255,204,77,.16); border: 1px solid rgba(255,204,77,.45); }
+.banner > span:last-child { min-width: 0; } /* lets long words wrap inside the pill on older WebViews */
+.banner small { font-size: 17px; font-weight: 500; }
+.banner.highlight { border-color: var(--gold); background: linear-gradient(90deg, rgba(110,62,12,.85), rgba(8,12,32,.78)); }
+.banner.red-alert { background: rgba(120,10,20,.85); border-color: #ff4d5e; }
+/* The pulse is a glow layer fading in and out, not an animated box-shadow, which would repaint every frame. */
+.banner.red-alert::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 99px; z-index: -1;
+  box-shadow: 0 0 40px 8px rgba(255,77,94,.6); opacity: 0; will-change: opacity; animation: pulse 2s ease-in-out infinite; }
+.banner.sleep { background: rgba(8,12,32,.5); color: var(--ink-dim); font-weight: 500; }
+.banner.morning { background: rgba(31,107,74,.85); border-color: #6fd6a0; }
+@keyframes pulse { 50% { opacity: 1; } }
+/* Sleep: a dark layer between the scene and the banner, with everything under it held still. */
+#dim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: #000; opacity: 0; pointer-events: none; }
+.sleep #dim { opacity: .6; }
+.sleep #stage *, .sleep #stage *::before, .sleep #stage *::after { animation-play-state: paused !important; }

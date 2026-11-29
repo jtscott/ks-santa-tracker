@@ -1,0 +1,10 @@
+Santa Tracker credits
+
+Santa's route (route.js): Google Santa Tracker, https://santatracker.google.com
+  The stop names, places, times and presents counts come from Google's published route,
+  with the place photos removed. Google states no license for this file; it is used with credit.
+
+World map (world.svg): Natural Earth 1:110m land, https://www.naturalearthdata.com
+  Public domain.
+
+Everything else in this plugin: Apache-2.0, see LICENSE.

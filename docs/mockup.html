@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Santa Tracker mockup</title>
+<style>
+  :root {
+    --sky-top: #0b1330; --sky-bot: #1b2a5a; --sea: #0a1430; --land: #2a3a6e;
+    --ink: #f4f1ea; --ink-dim: #aab3d6; --gold: #ffcc4d; --red: #c8323c; --green: #1f6b4a;
+    --glass: rgba(8, 12, 32, .62); --line: rgba(255,255,255,.12);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #05070f; color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 20px 24px 8px; max-width: 1328px; margin: auto; }
+  header h1 { font-size: 20px; margin: 0 0 4px; }
+  header p { margin: 0; color: var(--ink-dim); }
+  header label { display: inline-block; margin-top: 10px; color: var(--ink-dim); cursor: pointer; }
+  section { max-width: 1328px; margin: 18px auto 34px; padding: 0 24px; }
+  section h2 { font-size: 15px; font-weight: 600; margin: 0 0 8px; color: var(--ink-dim); }
+  section h2 b { color: var(--ink); }
+  .fit { position: relative; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 10px; outline: 1px solid var(--line); }
+  .frame { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; transform-origin: 0 0; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 120%, var(--sky-bot), var(--sky-top) 70%); }
+
+  /* KS widget area, toggled from the header */
+  .ks { display: none; position: absolute; left: 40px; top: 32px; width: 300px; height: 120px; border: 2px dashed rgba(255,255,255,.35);
+    border-radius: 12px; color: rgba(255,255,255,.5); font-size: 14px; padding: 10px 14px; z-index: 5; }
+  body.show-ks .ks { display: block; }
+
+  /* snow: CSS only, like the design says */
+  .snow { position: absolute; inset: -20px 0 0; pointer-events: none;
+    background-image: radial-gradient(2px 2px at 20px 30px, #fff9, transparent), radial-gradient(1.5px 1.5px at 140px 90px, #fff8, transparent),
+      radial-gradient(2.5px 2.5px at 260px 40px, #fffa, transparent), radial-gradient(1.5px 1.5px at 330px 160px, #fff7, transparent),
+      radial-gradient(2px 2px at 80px 200px, #fff8, transparent);
+    background-size: 380px 240px; animation: fall 18s linear infinite; }
+  .snow.b { background-size: 520px 300px; opacity: .6; animation-duration: 30s; }
+  @keyframes fall { to { background-position: 40px 240px, -30px 240px, 20px 240px, 0 240px, -20px 240px; } }
+
+  .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .moon { position: absolute; right: 150px; top: 110px; width: 110px; height: 110px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff8e1, #e8dcb0 60%, #c9bb8a); box-shadow: 0 0 80px 20px rgba(255,240,200,.15); }
+  .sleigh-moon { position: absolute; right: 120px; top: 150px; font-size: 44px; filter: brightness(0) drop-shadow(0 0 1px #000); }
+  .big { font-size: 220px; font-weight: 700; line-height: 1; letter-spacing: -6px; }
+  .sub { font-size: 34px; color: var(--ink); margin-top: 8px; }
+  .meta { font-size: 22px; color: var(--ink-dim); margin-top: 16px; }
+
+  /* advent */
+  .advent { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); display: grid; grid-template-columns: repeat(6, 150px); gap: 16px; }
+  .door { height: 112px; border-radius: 14px; position: relative; display: flex; align-items: center; justify-content: center;
+    font-size: 44px; font-weight: 700; color: #f7e7c6; background: linear-gradient(160deg, #a3262f, #7d1820); box-shadow: inset 0 0 0 2px rgba(255,220,160,.25); }
+  .door:nth-child(3n) { background: linear-gradient(160deg, #22704e, #164d36); }
+  .door:nth-child(4n+1) { background: linear-gradient(160deg, #2a3f82, #1c2b5c); }
+  .door.open { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 2px rgba(255,255,255,.12); font-size: 56px; }
+  .door.open small, .door.today small { position: absolute; left: 10px; top: 6px; font-size: 15px; color: var(--ink-dim); font-weight: 600; }
+  .door.today { background: rgba(255,204,77,.12); box-shadow: inset 0 0 0 3px var(--gold), 0 0 40px rgba(255,204,77,.35); font-size: 64px; }
+  .door.today::after { content: ""; position: absolute; left: -2px; top: 4px; width: 46px; height: 104px; border-radius: 12px 4px 4px 12px;
+    background: linear-gradient(160deg, #a3262f, #7d1820); transform: perspective(300px) rotateY(70deg); transform-origin: left; opacity: .9; }
+  .caption { position: absolute; left: 0; right: 0; bottom: 70px; text-align: center; }
+  .caption .line { font-size: 30px; }
+  .caption .line b { color: var(--gold); }
+
+  /* map screens */
+  svg.map { position: absolute; inset: 0; }
+  .card { position: absolute; background: var(--glass); border: 1px solid var(--line); border-radius: 18px; padding: 20px 26px; backdrop-filter: blur(6px); }
+  .label { font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-dim); }
+  .city { font-size: 40px; font-weight: 700; line-height: 1.1; }
+  .region { font-size: 20px; color: var(--ink-dim); }
+  .count { font-size: 52px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .live { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+  .live::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #ff4d5e; box-shadow: 0 0 10px #ff4d5e; }
+  .credit { position: absolute; right: 22px; bottom: 14px; font-size: 13px; color: rgba(255,255,255,.45); }
+  .banner { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); width: 640px; padding: 14px 26px; border-radius: 99px;
+    display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 24px; font-weight: 600; z-index: 4;
+    background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(6px); }
+  .banner .e { font-size: 34px; line-height: 1; }
+  .banner.soon { border-color: #8fa6ff66; }
+  .banner.treats { border-color: #ffcc4d88; }
+  .banner.ready { border-color: #6fd6a088; }
+  .banner.alert { background: rgba(120, 10, 20, .85); border: 2px solid #ff4d5e; animation: pulse 2s ease-in-out infinite; }
+  .banner.sleep { background: rgba(8,12,32,.5); color: var(--ink-dim); font-weight: 500; }
+  .banner.morning { background: rgba(31,107,74,.85); border-color: #6fd6a0; }
+  @keyframes pulse { 50% { box-shadow: 0 0 40px 6px rgba(255,77,94,.55); } }
+  .states { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 12px; margin-top: 14px; }
+  .states > div { display: flex; flex-direction: column; gap: 6px; }
+  .states .when { font-size: 13px; color: var(--ink-dim); }
+  .states .banner { position: static; transform: none; width: auto; font-size: 18px; padding: 10px 20px; }
+  .states .banner .e { font-size: 24px; }
+  .preview { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); font-size: 13px; padding: 3px 10px; border-radius: 99px;
+    background: rgba(255,204,77,.2); color: var(--gold); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Santa Tracker: screen mockups</h1>
+  <p>Static mockups at the Portal 10" size (1280 × 800), scaled to fit. Emoji stand in for the Twemoji art. The dots are Google's 420 route stops; the real map adds a Natural Earth land outline under them.</p>
+  <label><input type="checkbox" id="ks"> Show where KS widgets usually sit (top left)</label>
+</header>
+
+<section><h2><b>1 · Off-season</b> · Nov 28, 26 sleeps to go</h2>
+  <div class="fit"><div class="frame">
+    <div class="snow"></div><div class="snow b"></div>
+    <div class="moon"></div><div class="sleigh-moon">🛷🦌🦌</div>
+    <div class="center">
+      <div class="big">26</div>
+      <div class="sub">sleeps until Santa leaves the North Pole</div>
+      <div class="meta">Christmas Eve · Thursday 24 December</div>
+    </div>
+    <div class="ks">KS clock / At a Glance</div>
+  </div></div>
+</section>
+
+<section><h2><b>2 · Advent</b> · Dec 7, today's door just opened</h2>
+  <div class="fit"><div class="frame">
+    <div class="snow b"></div>
+    <div class="advent" id="advent"></div>
+    <div class="caption">
+      <div class="line"><b>Day 7</b> · The reindeer are practising take-offs</div>
+      <div class="meta">17 sleeps until Christmas Eve</div>
+    </div>
+    <div class="ks">KS clock / At a Glance</div>
+  </div></div>
+</section>
+
+<section><h2><b>3 · Pre-flight</b> · Dec 24, 07:46 in London</h2>
+  <div class="fit"><div class="frame">
+    <div class="snow"></div><div class="snow b"></div>
+    <div class="center">
+      <div style="font-size:120px">🌟</div>
+      <div class="meta" style="margin-top:0">Door 24 · The sleigh is packed</div>
+      <div class="label" style="margin-top:40px;font-size:18px">Takeoff in</div>
+      <div class="big" style="font-size:160px;letter-spacing:-3px">2 h 14 m</div>
+      <div class="meta">Santa leaves the North Pole at 10:00</div>
+    </div>
+    <div class="ks">KS clock / At a Glance</div>
+  </div></div>
+</section>
+
+<section><h2><b>4 · Live</b> · 12 hours into the flight</h2>
+  <div class="fit"><div class="frame">
+    <svg class="map" id="liveMap" viewBox="0 0 1280 800"></svg>
+    <div class="banner"><span class="e">🛷</span>Santa has taken off!</div>
+    <div class="card" style="left:40px;bottom:40px;width:440px">
+      <div class="label">Now over</div>
+      <div class="city" id="nowCity"></div>
+      <div class="region" id="nowRegion"></div>
+      <div style="height:16px"></div>
+      <div class="label">Next stop</div>
+      <div style="font-size:24px;font-weight:600" id="next"></div>
+    </div>
+    <div class="card" style="right:40px;bottom:40px;text-align:right">
+      <div style="font-size:15px;margin-bottom:8px"><span class="live" id="elapsed"></span></div>
+      <div class="label">Presents delivered</div>
+      <div class="count" id="presents"></div>
+    </div>
+    <div class="credit">Route: Google Santa Tracker</div>
+    <div class="ks">KS clock / At a Glance</div>
+  </div></div>
+</section>
+
+<section><h2><b>5 · Home</b> · Dec 25, after landing</h2>
+  <div class="fit"><div class="frame">
+    <svg class="map" id="homeMap" viewBox="0 0 1280 800"></svg>
+    <div class="center"><div class="card" style="position:static;padding:34px 54px;text-align:center">
+      <div style="font-size:72px">🎅🏠</div>
+      <div class="city">Santa is back at the North Pole</div>
+      <div class="count" style="margin-top:10px" id="finalCount"></div>
+      <div class="region">presents delivered at <span id="stops"></span> stops</div>
+      <div class="meta">See you next year · 364 sleeps</div>
+    </div></div>
+    <div class="credit">Route: Google Santa Tracker</div>
+    <div class="ks">KS clock / At a Glance</div>
+  </div></div>
+</section>
+
+<section><h2><b>6 · Bedtime banner</b> · Dec 24, 7:52 PM in New York, default banner rows. Every row can be edited or switched off, and a master switch turns them all off</h2>
+  <div class="fit"><div class="frame">
+    <svg class="map" id="alertMap" viewBox="0 0 1280 800"></svg>
+    <div class="banner alert"><span class="e">🚨</span><span>RED ALERT: bedtime!<br><small style="font-weight:500;font-size:17px">Santa only comes when you're asleep</small></span></div>
+    <div class="card" style="left:40px;bottom:40px;width:440px">
+      <div class="label">Now over</div><div class="city" id="aCity"></div><div class="region" id="aRegion"></div>
+    </div>
+    <div class="credit">Route: Google Santa Tracker</div>
+    <div class="ks">KS clock / At a Glance</div>
+  </div></div>
+  <div class="states">
+    <div><span class="when">Dec 24 · 12:00 PM · Normal</span><div class="banner"><span class="e">🛷</span>Santa has taken off!</div></div>
+    <div><span class="when">Dec 24 · 6:30 PM · Normal</span><div class="banner soon"><span class="e">🌙</span>Bedtime soon. Santa is on his way</div></div>
+    <div><span class="when">Dec 24 · 7:00 PM · Highlight</span><div class="banner treats"><span class="e">🥛🍪</span>Put out milk &amp; cookies, and a carrot 🥕</div></div>
+    <div><span class="when">Dec 24 · 7:30 PM · Highlight</span><div class="banner ready"><span class="e">🪥</span>Pajamas on, teeth brushed</div></div>
+    <div><span class="when">Dec 24 · 7:50 PM · Red alert (pulses)</span><div class="banner alert"><span class="e">🚨</span>RED ALERT: bedtime!</div></div>
+    <div><span class="when">Dec 24 · 8:00 PM · Sleep (screen dims)</span><div class="banner sleep"><span class="e">💤</span>Shh… Santa is nearby</div></div>
+    <div><span class="when">Dec 25 · 12:00 AM · Sleep</span><div class="banner sleep"><span class="e">😴</span>Too early! Back to bed until 7:00</div></div>
+    <div><span class="when">Dec 25 · 7:00 AM · Morning (hides at 12:00 PM)</span><div class="banner morning"><span class="e">🎁</span>Santa has been! Go wake the grown-ups</div></div>
+    <div><span class="when">Every night Dec 1–23 · 7:30 PM · your own row</span><div class="banner soon"><span class="e">🧝</span>The elves are watching: bedtime at 8:00</div></div>
+  </div>
+</section>
+
+<script>
+// [city, region, lat, lng, arrival s, departure s, presents] with times relative to takeoff
+const R = [["Santa's Village","North Pole",84.6,168,0,0,0],["Provideniya","Russia",64.44,-173.23,540,600,40581],["Anadyr","Russia",64.74,177.48,900,960,179911],["Petropavlovsk-Kamchatskiy","Russia",53.06,158.62,1260,1320,2709500],["Bikini Atoll","Marshall Islands",11.63,165.55,1620,1680,2723027],["Majuro Atoll","Marshall Islands",7.11,171.13,1920,1980,3066618],["Tarawa","Kiribati",1.45,172.97,2040,2100,4234017],["Funafuti","Tuvalu",-8.52,179.2,2160,2220,4355545],["Atafu","Tokelau",-8.56,-172.47,2280,2340,4362633],["Apia","Samoa",-13.83,-171.77,2400,2460,4909227],["Suva","Fiji",-18.09,178.38,2520,2580,5955774],["Nukuʻalofa","Tonga",-21.14,-175.2,2700,2760,6023410],["Auckland","New Zealand",-36.85,174.77,2880,2940,17684001],["Napier","New Zealand",-39.5,176.9,3240,3300,18452171],["Wellington","New Zealand",-41.29,174.78,3600,3660,29894839],["Christchurch","New Zealand",-43.53,172.64,3780,3840,34817743],["McMurdo Station","Antarctica",-77.84,166.69,4380,4440,34851778],["Queenstown","New Zealand",-45.03,168.67,5100,5160,34993029],["Noumea","New Caledonia",-22.27,166.44,5280,5340,35060665],["Luganville","Vanuatu",-15.51,167.15,5460,5520,35241889],["Honiara","Solomon Islands",-9.43,159.95,5940,6000,36877423],["Gizo","Solomon Islands",-8.1,156.85,6300,6360,36960670],["Yaren","Nauru",-0.55,166.92,6480,6540,36990430],["Kolonia","Micronesia",6.96,158.21,6660,6720,37072594],["Urup","Kuril Islands",45.9,149.98,7020,7080,37086121],["Onekotan","Kuril Islands",49.45,154.77,7380,7440,37099648],["Magadan","Russia",59.56,150.81,7800,7860,38384733],["Yuzhno-Sakhalinsk","Sakhalin",50.16,143.19,8220,8280,38912295],["Birobidzhan","Russia",48.78,132.93,8460,8520,39940363],["Vladivostok","Russia",43.13,131.92,8700,8760,47880836],["Chichijima Island","Japan",27.09,142.19,9060,9120,47894363],["Ioto","Japan",24.78,141.32,9300,9360,48692469],["Saipan","Northern Mariana Islands",15.21,145.75,9600,9660,49344751],["Hagåtña","Guam",13.47,144.75,9780,9840,49358954],["Yap","Micronesia",9.54,138.12,9900,9960,49458934],["Kavieng","Papua New Guinea",-2.57,150.81,10080,10140,49654943],["Lae","Papua New Guinea",-6.72,146.99,10260,10320,52298607],["Port Moresby","Papua New Guinea",-9.48,147.19,10440,10500,56136723],["Cairns","Australia",-16.92,145.77,10560,10620,60488332],["Townsville","Australia",-19.26,146.82,10740,10800,65702491],["Mackay","Australia",-21.14,149.19,10920,10980,68355555],["Brisbane","Australia",-27.47,153.03,11100,11160,113280358],["Sydney","Australia",-33.87,151.21,11280,11340,175875432],["Wollongong","Australia",-34.42,150.89,11400,11460,182604151],["Canberra","Australia",-35.28,149.13,11520,11580,187578810],["Melbourne","Australia",-37.81,144.96,11640,11700,246595626],["Hobart","Tasmania, Australia",-42.88,147.33,11820,11880,250209136],["Adelaide","Australia",-34.93,138.6,12000,12060,267083453],["Alice Springs","Australia",-23.7,133.88,12180,12240,267812651],["Darwin","Australia",-12.46,130.84,12360,12420,270663267],["Dili","Timor-Leste",-8.56,125.56,12480,12540,272692349],["Ambon","Indonesia",-3.69,128.18,12600,12660,277502571],["Koror","Palau",7.34,134.48,12840,12900,277691952],["Naha","Okinawa Prefecture, Japan",26.23,127.69,13080,13140,281760870],["Fukuoka","Japan",33.66,130.43,13320,13380,300594657],["Busan","South Korea",35.16,129.04,13560,13620,398051019],["Kyoto","Japan",35.01,135.77,13740,13800,417795878],["Mt. Fuji","Japan",35.36,138.73,13920,13980,421042409],["Yokohama","Japan",35.44,139.64,14040,14100,469394655],["Tokyo","Japan",35.68,139.68,14220,14280,582165592],["Niigata","Japan",37.91,139.06,14400,14460,589000513],["Hakodate","Japan",41.77,140.73,14700,14760,592730371],["Seoul","South Korea",37.57,126.98,15060,15120,872725034],["Pyongyang","North Korea",39.01,125.71,15420,15480,874429463],["Yakutsk","Russia",62.04,129.75,15840,15900,877283705],["Irkutsk","Russia",52.28,104.31,16260,16320,885224178],["Ulaanbaatar","Mongolia",47.92,106.92,16680,16740,885291814],["Hohhot","China",40.85,111.74,17100,17160,895768328],["Beijing","China",39.9,116.41,17340,17400,1054261524],["Xi'an","China",34.25,108.95,17580,17640,1054329160],["Chongqing","China",29.55,106.55,17760,17820,1155209692],["Shanghai","China",31.22,121.47,17940,18000,1457075826],["Changsha","China",28.23,112.94,18180,18240,1498928748],["Kowloon","Hong Kong",22.32,114.17,18420,18480,1498942275],["Taipei","Taiwan",25.09,121.56,18660,18720,1695481078],["Baguio","Philippines",16.4,120.6,18780,18840,1699170138],["Manila","Philippines",14.58,120.97,18900,18960,1720813676],["Cebu","Philippines",10.31,123.89,19020,19080,1777148221],["Muara","Brunei",4.81,114.65,19140,19200,1777407944],["Bintulu","Malaysia",3.19,113.47,19260,19320,1779458899],["Denpasar","Indonesia",-8.67,115.22,19440,19500,1790752511],["Broome","Australia",-17.96,122.24,19680,19740,1791057752],["Albany","Australia",-35.02,117.88,19860,19920,1792003467],["Perth","Australia",-31.96,115.86,20040,20100,1817658472],["Flying Fish Cove","Christmas Island",-10.43,105.68,20220,20280,1817672000],["Jakarta","Indonesia",-6.21,106.85,20400,20460,1933196022],["Pelambang","Indonesia",-2.99,104.77,20580,20640,1933263658],["Singapore","Singapore",1.37,103.82,20760,20820,1981255620],["Kuala Lumpur","Malaysia",3.14,101.69,20940,21000,2020592075],["Port Blair","Andaman and Nicobar Islands",11.62,92.72,21120,21180,2022107799],["Bangkok","Thailand",13.72,100.48,21420,21480,2160206451],["Siem Reap","Cambodia",13.44,103.86,21780,21840,2175115832],["Ho Chi Minh City","Vietnam",10.78,106.7,22140,22200,2396052286],["Vientiane","Laos",17.96,102.61,22380,22440,2398713508],["Hanoi","Vietnam",21.03,105.85,22620,22680,2418074600],["Kunming","China",24.88,102.83,22860,22920,2470226680],["Lhasa","China",29.65,91.15,23280,23340,2471832644],["Wulumuqi","China",43.83,87.62,23700,23760,2492231679],["Krasnoyarsk","Russia",56.0,92.89,24120,24180,2504500860],["Norilsk","Russia",69.33,88.22,24480,24540,2506232343],["Dudinka","Russia",69.41,86.18,24600,24660,2506556996],["Omsk","Russia",54.97,73.39,24720,24780,2521829218],["Nur-Sultan","Kazakhstan",51.17,71.47,24840,24900,2537801567],["Bishkek","Kyrgyzstan",42.88,74.58,24960,25020,2549976058],["Dushanbe","Tajikistan",38.55,68.78,25080,25140,2575711672],["Thimphu","Bhutan",27.47,89.64,25200,25260,2577046483],["Mount Everest","Nepal",27.98,86.93,25320,25380,2577114119],["Pokhara","Nepal",28.2,83.99,25440,25500,2579819562],["Kolkata","India",22.57,88.36,25560,25620,2703297111],["Dhaka","Bangladesh",23.71,90.41,25680,25740,2703784090],["Chiang Mai","Thailand",18.78,98.97,25800,25860,2706502411],["Yangon","Myanmar (Burma)",16.85,96.19,25920,25980,2767072366],["Diego Garcia","British Indian Ocean Territory",-7.34,72.42,26040,26100,2767099421],["Malé","Maldives",3.2,73.22,26160,26220,2772226234],["Galle","Sri Lanka",6.03,80.22,26340,26400,2773485861],["Panaji","India",15.49,73.82,26520,26580,2774373057],["Mumbai","India",19.02,72.86,26700,26760,2946058205],["Taj Mahal","India",27.17,78.04,26880,26940,2946071733],["New Delhi","India",28.64,77.22,27060,27120,2952291558],["Mussoorie","India",30.45,78.08,27180,27240,2952639924],["Karachi","Pakistan",24.89,67.03,27360,27420,3327015510],["Islamabad","Pakistan",33.72,73.06,27660,27720,3350241678],["Kabul","Afghanistan",34.55,69.2,27900,27960,3391412179],["Ashgabat","Turkmenistan",37.96,58.3,28080,28140,3412621886],["Zarafshan","Uzbekistan",41.58,64.19,28260,28320,3413501155],["Aktobe","Kazakhstan",50.27,57.23,28440,28500,3417052048],["Kirov","Russia",58.6,49.66,28740,28800,3423233983],["Samara","Russia",53.2,50.16,29040,29100,3438587368],["Tbilisi","Georgia",41.73,44.83,29340,29400,3452784150],["Baku","Azerbaijan",40.41,49.87,29640,29700,3467887457],["Yerevan","Armenia",40.16,44.51,29940,30000,3497019971],["Tehran","Iran",35.7,51.42,30240,30300,3593784294],["Kuwait City","Kuwait",29.37,47.98,30420,30480,3594596792],["Riffa","Bahrain",26.12,50.53,30540,30600,3594664428],["Doha","Qatar",25.29,51.53,30660,30720,3599330491],["Abu Dhabi","United Arab Emirates",24.46,54.4,30780,30840,3607494055],["Sur","Oman",22.57,59.53,31140,31200,3608456543],["Victoria","Seychelles",-4.63,55.45,31560,31620,3608766059],["Saint-Denis","Réunion",-20.89,55.46,31860,31920,3612622870],["Mahebourg","Mauritius",-20.41,57.7,31980,32040,3612852833],["White Island","Antarctica",-67.5,53,32220,32280,3612866360],["Iles Crozet","French Southern and Antarctic Lands",-46.41,51.8,32400,32460,3612879887],["Prince Edward Islands","South Africa",-46.64,37.94,32520,32580,3612893415],["Taolagnaro","Madagascar",-25.02,46.99,32640,32700,3613502139],["Antananarivo","Madagascar",-18.9,47.52,32760,32820,3632324347],["Mamoudzou","Mayotte",-12.78,45.23,32880,32940,3634032401],["Moroni","Comoros",-11.7,43.24,33000,33060,3634612340],["Zanzibar","Tanzania",-6.1,39.38,33120,33180,3640072707],["Mombasa","Kenya",-4.05,39.67,33240,33300,3663597042],["Merca","Somalia",1.72,44.77,33360,33420,3663664678],["Kampala","Uganda",0.31,32.58,33480,33540,3681969551],["Nairobi","Kenya",-1.29,36.81,33600,33660,3761630163],["Jimma","Ethiopia",7.92,40.03,33720,33780,3763253429],["Tadjoura","Djibouti",11.79,42.88,33840,33900,3763321065],["Taiz","Yemen",13.58,44.02,33960,34020,3763388701],["Asmara","Eritrea",15.32,38.93,34080,34140,3771017101],["Jazan","Saudi Arabia",16.88,42.57,34200,34260,3772440137],["Baghdad","Iraq",33.32,44.39,34380,34440,3959913760],["Rostov-on-Don","Russia",47.23,39.72,34980,35040,3959981396],["Moscow","Russia",55.76,37.62,35400,35460,3975537689],["Saint Petersburg","Russia",59.94,30.32,35820,35880,3978865383],["Rovaniemi","Finland",66.54,25.85,35940,36000,3980148723],["Helsinki","Finland",60.17,24.94,36180,36240,3995664516],["Tartu","Estonia",58.37,26.71,36660,36720,3997030764],["Riga","Latvia",56.95,24.1,36960,37020,4007075692],["Kaunas","Lithuania",54.9,23.91,37140,37200,4013322707],["Gomel","Belarus",52.43,31.0,37260,37320,4013390343],["Odessa","Ukraine",46.49,30.74,37380,37440,4026938630],["Chisinau","Moldova",47.02,28.85,37500,37560,4035541856],["Cluj-Napoca","Romania",46.77,23.6,37620,37680,4039826573],["Bucharest","Romania",44.43,26.1,37740,37800,4065219245],["Sofia","Bulgaria",42.7,23.32,37860,37920,4065286881],["Thessaloniki","Greece",40.64,22.94,37980,38040,4065354517],["Çeşme","Turkey",38.32,26.31,38100,38160,4065642647],["İstanbul","Turkey",41.01,28.98,38280,38340,4265901054],["Myra","Turkey",36.26,29.98,38640,38700,4265968690],["Nicosia","Cyprus",35.17,33.37,39000,39060,4268680247],["Beirut","Lebanon",33.89,35.5,39120,39180,4294599736],["Damascus","Syria",33.51,36.28,39240,39300,4315829261],["Zarqa","Jordan",32.06,36.09,39360,39420,4326551808],["Jerusalem","Israel",31.78,35.24,39480,39540,4349416853],["Alexandria","Egypt",31.21,29.92,39780,39840,4349484489],["Kosti","Sudan",13.16,32.66,40140,40200,4354151377],["Juba","South Sudan",4.85,31.61,40500,40560,4360238622],["Kigali","Rwanda",-1.97,30.1,40740,40800,4370319926],["Bujumbura","Burundi",-3.36,29.36,40860,40920,4374806902],["Kindu","Democratic Republic of the Congo",-2.92,25.92,40980,41040,4376646602],["Kabwe","Zambia",-8.57,29.56,41220,41280,4379203245],["Mzuzu","Malawi",-11.44,34.01,41340,41400,4381575174],["Victoria Falls","Zimbabwe",-17.93,25.83,41460,41520,4382058921],["Gaborone","Botswana",-24.63,25.91,41640,41700,4391144648],["Johannesburg","South Africa",-26.2,28.05,41820,41880,4418557123],["Mbabane","Swaziland",-26.31,31.14,41940,42000,4419588140],["Maputo","Mozambique",-25.97,32.58,42060,42120,4435707341],["Maseru","Lesotho",-29.32,27.49,42180,42240,4441585049],["Cape Town","South Africa",-33.92,18.42,42300,42360,4488029932],["Swakopmund","Namibia",-22.65,14.58,42420,42480,4488368748],["Luanda","Angola",-8.82,13.23,42540,42600,4525922559],["Pointe-Noire","Congo (Republic)",-4.77,11.86,42660,42720,4525990195],["Kango","Gabon",0.16,10.1,42780,42840,4526017250],["Bambari","Central African Republic",5.76,20.67,42900,42960,4526761246],["Douala","Cameroon",4.04,9.7,43020,43080,4544861764],["Malabo","Equatorial Guinea",3.75,8.78,43140,43200,4546971509],["São Tomé","São Tomé and Príncipe",0.33,6.73,43260,43320,4549816282],["Lagos","Nigeria",6.45,3.4,43380,43440,4671561184],["Abuja","Nigeria",9.06,7.49,43500,43560,4679547650],["N'Djamena","Chad",12.13,15.04,43620,43680,4689301865],["Agadez","Niger",16.99,7.99,43740,43800,4690983622],["Sabhā","Libya",27.05,14.42,43860,43920,4692688051],["Bordj Bou Arreridj","Algeria",36.07,4.76,43980,44040,4694965303],["Tunis","Tunisia",36.81,10.18,44100,44160,4704342501],["Gozo","Malta",36.04,14.24,44220,44280,4704410137],["Palermo","Sicily, Italy",38.12,13.36,44340,44400,4730001524],["Sorrento","Italy",40.63,14.38,44460,44520,4730200699],["Rome","Italy",41.9,12.48,44580,44640,4761568882],["Vatican City","Vatican City",41.9,12.45,44700,44760,4761636518],["Dogana","San Marino",43.98,12.49,44820,44880,4761704154],["Venice","Italy",45.43,12.34,44940,45000,4762398073],["Split","Croatia",43.52,16.45,45060,45120,4764778862],["Podgorica","Montenegro",42.43,19.26,45180,45240,4769140170],["Tirana","Albania",41.33,19.82,45300,45360,4774210183],["Belgrade","Serbia",44.79,20.45,45420,45480,4774277819],["Banja Luka","Bosnia and Herzegovina",44.76,17.19,45540,45600,4777267332],["Ljubljana","Slovenia",46.05,14.51,45660,45720,4780949710],["Szekesfehervar","Hungary",47.19,18.42,45780,45840,4781017346],["Bratislava","Slovakia",48.15,17.11,45900,45960,4794852328],["Prague","Czech Republic",50.09,14.42,46020,46080,4810619389],["Katowice","Poland",50.26,19.03,46140,46200,4822926987],["Salzburg","Austria",47.81,13.05,46320,46380,4834273977],["Vaduz","Liechtenstein",47.14,9.52,46500,46560,4834414579],["Lucerne","Switzerland",47.05,8.31,46680,46740,4834482215],["Nuremberg","Germany",49.45,11.08,46980,47040,4834549851],["Berlin","Germany",52.52,13.41,47280,47340,4929256347],["Hamburg","Germany",53.56,9.99,47460,47520,4952781751],["Copenhagen","Denmark",55.68,12.57,47640,47700,4968386945],["Stockholm","Sweden",59.33,18.06,47820,47880,5017653360],["Östersund","Sweden",63.18,14.64,47940,48000,5018694942],["Trondheim","Norway",63.43,10.4,48060,48120,5022961370],["Amsterdam","Netherlands",52.37,4.89,48300,48360,5032993637],["Antwerp","Belgium",51.22,4.39,48540,48600,5033061273],["Paris","France",48.86,2.35,48720,48780,5181421140],["Luxembourg City","Luxembourg",49.61,6.13,49020,49080,5182462735],["Monte Carlo","Monaco",43.74,7.43,49320,49380,5182503317],["Encamp","Andorra",42.54,1.58,49680,49740,5182840253],["Barcelona","Spain",41.39,2.17,50100,50160,5226701965],["Madrid","Spain",40.42,-3.7,50340,50400,5314486411],["Seville","Spain",37.39,-5.98,50580,50640,5323987316],["Essaouira","Morocco",31.51,-9.77,50820,50880,5331970616],["Kiffa","Mauritania",16.62,-11.4,51060,51120,5332515506],["Timbuktu","Mali",16.77,-3.01,51300,51360,5332954599],["Koudougou","Burkina Faso",12.26,-2.35,51420,51480,5333022235],["Djougou","Benin",9.71,1.67,51540,51600,5336228725],["Lome","Togo",6.13,1.23,51660,51720,5336296361],["Accra","Ghana",5.56,-0.2,51780,51840,5391094175],["Divo","Côte d'Ivoire",5.85,-5.36,51960,52020,5392823859],["Gbarnga","Liberia",7.0,-9.47,52140,52200,5393443879],["Bo","Sierra Leone",7.96,-11.74,52260,52320,5395802402],["Labé","Guinea",11.32,-12.3,52440,52500,5396830470],["Bissau","Guinea-Bissau",11.86,-15.58,52620,52680,5402079407],["Bignona","Senegal",12.81,-16.24,52800,52860,5402434320],["Serekunda","Gambia",13.45,-16.69,53100,53160,5407033572],["Dakar","Senegal",14.75,-17.33,53340,53400,5473417848],["Santa Cruz de Tenerife","Canary Islands",28.47,-16.25,53880,53940,5479226189],["Lisbon","Portugal",38.71,-9.14,54360,54420,5493639907],["Bilbao","Spain",43.26,-2.92,54780,54840,5503196733],["Toulouse","France",43.6,1.45,55020,55080,5515486110],["Mont Saint-Michel","France",48.64,-1.51,55260,55320,5515553746],["London","United Kingdom",51.5,-0.13,55500,55560,5736653203],["Swansea","Wales, United Kingdom",51.62,-3.94,55800,55860,5740716128],["Liverpool","England, United Kingdom",53.41,-2.99,55920,55980,5758960278],["Edinburgh","Scotland, UK",55.95,-3.19,56100,56160,5765250296],["Douglas","Isle of Man",54.15,-4.49,56280,56340,5765996416],["Dublin","Ireland",53.34,-6.25,56400,56460,5779848646],["Belfast","Northern Ireland, UK",54.6,-5.93,56520,56580,5783565518],["Shannon","Ireland",52.71,-8.88,56640,56700,5783696366],["Akureyri","Iceland",65.68,-18.09,56760,56820,5783935703],["Lajes Do Pico","Azores",38.47,-28.29,57540,57600,5784023806],["Sao Filipe","Cabo Verde",14.9,-24.5,57840,57900,5784091442],["Grytviken","South Georgia and the South Sandwich Islands",-54.27,-36.51,58380,58440,5784091469],["Goose Green","Falkland Islands (Islas Malvinas)",-51.83,-58.97,58920,58980,5784104996],["Punta Arenas","Chile",-53.16,-70.91,59280,59340,5785693497],["Buenos Aires","Argentina",-34.61,-58.37,59640,59700,5962579372],["Montevideo","Uruguay",-34.88,-56.18,59940,60000,5981517467],["Cordoba","Argentina",-31.37,-64.2,60060,60120,5981585104],["São Paulo","Brazil",-23.55,-46.64,60180,60240,6272420149],["Rio de Janeiro","Brazil",-22.9,-43.21,60360,60420,6439437057],["Cayenne","French Guiana",4.92,-52.31,60540,60600,6441089136],["Paramaribo","Suriname",5.85,-55.2,60660,60720,6444115944],["Georgetown","Guyana",6.8,-58.15,60780,60840,6444142998],["Rio Claro","Trinidad and Tobago",10.3,-61.17,60960,61020,6444625243],["Saint Georges","Grenada",12.05,-61.75,61080,61140,6444733461],["Kingstown","Saint Vincent and the Grenadines",13.16,-61.23,61440,61500,6444801097],["Castries","Saint Lucia",14.01,-60.99,61560,61620,6445996903],["Holetown","Barbados",13.19,-59.64,61680,61740,6446010430],["Le Vauclin","Martinique",14.55,-60.84,61800,61860,6446237876],["Roseau","Dominica",15.31,-61.38,61920,61980,6446462036],["Baie-Mahault","Guadeloupe",16.24,-61.57,62040,62100,6447292864],["Cedar Grove","Antigua and Barbuda",17.16,-61.83,62160,62220,6447303536],["San Juan","Puerto Rico",18.47,-66.12,62280,62340,6458793888],["Nuuk","Greenland",64.18,-51.72,62400,62460,6458994064],["Grand Falls-Windsor","Newfoundland and Labrador, Canada",48.93,-55.65,62520,62580,6459075227],["Labrador City","Newfoundland and Labrador, Canada",52.95,-66.91,62820,62880,6459102281],["Charlottetown","Prince Edward Island, Canada",46.24,-63.13,63000,63060,6459670424],["Dartmouth","Nova Scotia, Canada",44.67,-63.58,63120,63180,6460008605],["Saint John","New Brunswick, Canada",45.27,-66.06,63240,63300,6460143877],["Caracas","Venezuela",10.5,-66.92,63420,63480,6460211513],["Manaus","Brazil",-3.11,-60.03,63660,63720,6506213974],["Cuiabá","Brazil",-15.6,-56.1,63840,63900,6520732514],["San Pedro","Paraguay",-24.09,-56.45,63960,64020,6521124803],["Santa Cruz de la Sierra","Bolivia",-17.78,-63.18,64140,64200,6559257038],["Iquique","Chile",-20.21,-70.15,64260,64320,6562334465],["Machu Picchu","Peru",-13.16,-72.55,64380,64440,6562347992],["Lima","Peru",-12.04,-77.03,64500,64560,6667008054],["Guayaquil","Ecuador",-2.17,-79.93,64620,64680,6667075690],["Bogota","Colombia",4.61,-74.08,64740,64800,6768529776],["Coco Solo","Panama",9.37,-79.88,64860,64920,6768543303],["Montego Bay","Jamaica",18.47,-77.92,64980,65040,6769664262],["Camaguey","Cuba",21.38,-77.92,65100,65160,6769731898],["Port-au-Prince","Haiti",18.55,-72.34,65220,65280,6786434514],["Matthew Town","The Bahamas",20.95,-73.68,65400,65460,6786440629],["Santo Domingo","Dominican Republic",18.49,-69.93,65520,65580,6816226750],["Orlando","Florida, United States",28.54,-81.38,65640,65700,6819891732],["Atlanta","Georgia, USA",33.75,-84.39,65940,66000,6826166707],["Charleston","South Carolina, USA",32.79,-79.94,66180,66240,6827960537],["Raleigh","North Carolina, United States",35.78,-78.64,66300,66360,6834062202],["Charleston","West Virginia, USA",38.35,-81.64,66420,66480,6834734992],["Newport News","Virginia, United States",37.09,-76.49,66540,66600,6837202152],["Washington","District of Columbia, United States",38.91,-77.03,66660,66720,6837269788],["Baltimore","Maryland, USA",39.29,-76.61,66780,66840,6845681671],["Wilmington","Delaware, USA",39.74,-75.54,66900,66960,6846654927],["Hershey","Pennsylvania, United States",40.29,-76.65,67020,67080,6846847785],["Asbury Park","New Jersey, United States",40.22,-74.01,67140,67200,6847061758],["New York","New York, NY, USA",40.76,-73.99,67260,67320,6956740388],["New Haven","Connecticut, USA",41.77,-72.67,67380,67440,6958417844],["Newport","Rhode Island, United States",41.49,-71.32,67500,67560,6958745635],["Boston","Massachusetts, USA",42.36,-71.06,67620,67680,6967770138],["Manchester","New Hampshire, USA",42.99,-71.46,67740,67800,6969261229],["Burlington","Vermont, USA",44.48,-73.21,67860,67920,6969835486],["Portland","Maine, USA",43.65,-70.26,68040,68100,6970740200],["Quebec City","Quebec, Canada",46.81,-71.21,68280,68340,6970807836],["Montreal","Quebec, Canada",45.55,-73.64,68400,68460,7015028290],["Ottawa","Ontario, Canada",45.42,-75.7,68520,68580,7026526420],["Iqaluit","Nunavut, Canada",63.75,-68.52,68640,68700,7026594056],["Kingston","Ontario, Canada",44.23,-76.5,68760,68820,7026661692],["Toronto","Ontario, Canada",43.67,-79.39,68880,68940,7089049191],["Sault Ste. Marie","Ontario, Canada",46.51,-84.33,69000,69060,7089236232],["Detroit","Michigan, USA",42.33,-83.05,69120,69180,7098395723],["Sandusky","Ohio, United States",41.46,-82.71,69240,69300,7098736771],["Columbus","Ohio, USA",39.96,-83.0,69480,69540,7110236334],["Indianapolis","Indiana, USA",39.77,-86.16,69780,69840,7121460105],["Santa Claus","Indiana, USA",38.12,-86.91,70080,70140,7121493572],["Louisville","Kentucky, USA",38.25,-85.76,70200,70260,7124789328],["Nashville","Tennessee, United States",36.17,-86.78,70380,70440,7131970275],["Saint Louis","Missouri, USA",38.63,-90.2,70500,70560,7174342844],["Montgomery","Alabama, United States",32.38,-86.31,70920,70980,7177056430],["Belize City","Belize",17.5,-88.2,71220,71280,7177887826],["San Pedro Sula","Honduras",15.51,-88.03,71460,71520,7177955462],["Matagalpa","Nicaragua",12.93,-85.92,71640,71700,7179431132],["San Jose","Costa Rica",9.93,-84.08,71880,71940,7183962748],["Fernandina Island","Galapagos Islands",-0.38,-91.52,72300,72360,7183976275],["Santa Tecla","El Salvador",13.68,-89.29,72540,72600,7185663037],["Quetzaltenango","Guatemala",14.84,-91.52,72780,72840,7187451740],["New Orleans","Louisiana, USA",29.94,-90.07,73200,73260,7192722172],["Jackson","Mississippi, USA",32.31,-90.18,73560,73620,7195030915],["Fayetteville","Arkansas, USA",36.06,-94.16,73920,73980,7196151374],["Cedar Rapids","Iowa, United States",41.98,-91.67,74280,74340,7197915390],["Chicago","Illinois, USA",41.88,-87.62,74640,74700,7234716791],["Milwaukee","Wisconsin, USA",43.04,-87.91,75000,75060,7242835215],["Minneapolis","Minnesota, USA",44.98,-93.26,75360,75420,7248394073],["Winnipeg","Manitoba, Canada",49.9,-97.14,75600,75660,7256943271],["Fargo","North Dakota, USA",46.88,-96.8,75780,75840,7258546557],["Sioux Falls","South Dakota, USA",43.55,-96.73,76080,76140,7260867069],["Lincoln","Nebraska, USA",40.81,-96.7,76440,76500,7264618814],["Lawrence","Kansas, USA",38.94,-95.26,76800,76860,7265889249],["Tulsa","Oklahoma, USA",36.13,-95.98,77280,77340,7271347546],["Dallas","Texas, United States",32.78,-96.79,77820,77880,7288934166],["Monterrey","Mexico",25.67,-100.31,78240,78300,7304294476],["Guadalajara","Mexico",20.66,-103.35,78480,78540,7324520119],["Mexico City","Mexico",19.43,-99.13,78720,78780,7490826267],["Easter Island","Chile",-27.13,-109.34,78840,78900,7490931103],["Cabo San Lucas","Mexico",22.89,-109.92,78960,79020,7491857217],["Durango","Mexico",24.03,-104.65,79080,79140,7491924853],["El Paso","Texas, United States",31.77,-106.48,79200,79260,7501138561],["Roswell","New Mexico, USA",33.37,-104.53,79380,79440,7501795226],["Colorado Springs","Colorado, USA",38.84,-104.82,79740,79800,7507971318],["Boulder","Colorado, USA",40.02,-105.28,79920,79980,7509423451],["Laramie","Wyoming, United States",41.31,-105.6,80100,80160,7509858459],["Calgary","Alberta, Canada",51.05,-114.06,80280,80340,7522952799],["Edmonton","Alberta, Canada",53.54,-113.49,80640,80700,7533098208],["Saskatoon","Saskatchewan, Canada",52.13,-106.67,81000,81060,7533165844],["Echo Bay","Northwest Territories, Canada",66.09,-118.03,81420,81480,7533179371],["Forty Mile","Yukon Territory, Canada",64.45,-140.55,81840,81900,7533192898],["Missoula","Montana, USA",46.87,-114.0,82320,82380,7534153628],["Boise","Idaho, USA",43.6,-116.21,82740,82800,7536128425],["Elko","Nevada, United States",40.83,-115.76,83040,83100,7536402743],["Salt Lake City","Utah, USA",40.76,-111.89,83400,83460,7539009058],["Phoenix","Arizona, USA",33.45,-112.07,83760,83820,7560152428],["Tucson","Arizona, USA",32.23,-110.94,84120,84180,7567344048],["San Diego","California, USA",32.72,-117.16,84600,84660,7586213534],["Los Angeles","California, USA",34.05,-118.24,84960,85020,7639942035],["Las Vegas","Nevada, USA",36.12,-115.17,85260,85320,7648379593],["Yosemite","California, United States",37.74,-119.6,85380,85440,7648447229],["San Francisco","California, USA",37.78,-122.42,85500,85560,7660145778],["Redding","California, USA",40.57,-122.37,85620,85680,7661384627],["Eugene","Oregon, USA",44.05,-123.09,85740,85800,7663595785],["Portland","Oregon, USA",45.52,-122.68,85860,85920,7672149162],["Tacoma","Washington, United States",47.26,-122.44,85980,86040,7674962119],["Seattle","Washington, USA",47.62,-122.35,86160,86220,7684220832],["Vancouver","British Columbia, Canada",49.3,-123.15,86460,86520,7692337159],["Prince George","British Columbia, Canada",53.92,-122.75,86760,86820,7692404795],["Sitka","Alaska, United States",57.05,-135.33,87420,87480,7692524687],["Anchorage","Alaska, USA",61.22,-149.9,87660,87720,7696565197],["McGrath","Alaska, USA",62.95,-155.56,88020,88080,7696569850],["Nome","Alaska, USA",64.5,-165.41,88320,88380,7696621335],["Līhuʻe","Hawaii, USA",21.97,-159.35,88860,88920,7696708653],["Waipahu","Hawaii, USA",21.39,-158.01,89100,89160,7697225609],["Moloka‘i","Hawaii, USA",21.14,-157.01,89220,89280,7697320299],["Maui","Hawaii, USA",20.8,-156.34,89340,89400,7699414772],["Hilo","Hawaii, USA",19.69,-155.09,89460,89520,7700000000],["Santa's Village","North Pole",84.6,168,90000,90000,7700000000]];
+
+const W = 1280, H = 800;
+const px = (lat, lng) => [(lng + 180) / 360 * W, (85 - lat) / 160 * H];
+
+function positionAt(t) {
+  for (let i = 0; i < R.length; i++) {
+    const s = R[i];
+    if (t < s[4]) {
+      const p = R[i - 1], f = (t - p[5]) / (s[4] - p[5]);
+      let dl = s[3] - p[3]; if (dl > 180) dl -= 360; if (dl < -180) dl += 360;
+      let lng = p[3] + dl * f; if (lng > 180) lng -= 360; if (lng < -180) lng += 360;
+      return { i: i - 1, lat: p[2] + (s[2] - p[2]) * f, lng, presents: p[6] + (s[6] - p[6]) * f, next: s, eta: s[4] - t };
+    }
+    if (t <= s[5]) return { i, lat: s[2], lng: s[3], presents: s[6], at: s, next: R[i + 1], eta: R[i + 1] ? R[i + 1][4] - t : 0 };
+  }
+  const e = R[R.length - 1]; return { i: R.length - 1, lat: e[2], lng: e[3], presents: e[6] };
+}
+
+function drawMap(svg, upto, pos) {
+  let h = `<rect width="${W}" height="${H}" fill="#0a1430"/>`;
+  for (let g = -150; g <= 150; g += 30) { const [x] = px(0, g); h += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#ffffff10"/>`; }
+  for (let g = -60; g <= 80; g += 20) { const [, y] = px(g, 0); h += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#ffffff10"/>`; }
+  for (const s of R) { const [x, y] = px(s[2], s[3]); h += `<circle cx="${x}" cy="${y}" r="2" fill="#3c4f8f"/>`; }
+  // trail, broken where it crosses the 180° line
+  // only the last dozen hops get a line; the route zigzags down each time-zone band, so a full line is noise
+  const pts = pos ? R.slice(Math.max(1, upto - 12), upto + 1).map(s => [s[2], s[3]]) : []; if (pos) pts.push([pos.lat, pos.lng]);
+  let seg = [], segs = [];
+  pts.forEach((p, k) => { if (k && Math.abs(p[1] - pts[k - 1][1]) > 180) { segs.push(seg); seg = []; } seg.push(px(p[0], p[1])); });
+  segs.push(seg);
+  for (const sg of segs) if (sg.length > 1) h += `<polyline points="${sg.map(p => p.join(',')).join(' ')}" fill="none" stroke="#ffcc4d" stroke-width="2.5" stroke-linejoin="round" opacity=".85" filter="url(#glow)"/>`;
+  for (const s of R.slice(1, upto + 1)) { const [x, y] = px(s[2], s[3]); h += `<circle cx="${x}" cy="${y}" r="3.5" fill="#ffe08a" filter="url(#glow)"/>`; }
+  const defs = `<defs><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  if (pos) { const [x, y] = px(pos.lat, pos.lng); h += `<circle cx="${x}" cy="${y}" r="26" fill="#ffcc4d22"/><text x="${x}" y="${y + 14}" font-size="40" text-anchor="middle">🛷</text>`; }
+  svg.innerHTML = defs + h;
+}
+
+const fmt = n => Math.round(n).toLocaleString('en-US');
+
+// live at 12 h
+const t = 12 * 3600 + 240, p = positionAt(t);
+drawMap(document.getElementById('liveMap'), p.i, p);
+const here = p.at || R[p.i];
+document.getElementById('nowCity').textContent = p.at ? p.at[0] : 'Between stops';
+document.getElementById('nowRegion').textContent = p.at ? p.at[1] : `Leaving ${here[0]}, ${here[1]}`;
+document.getElementById('next').textContent = p.next ? `${p.next[0]}, ${p.next[1]} · in ${Math.max(1, Math.round(p.eta / 60))} min` : '';
+document.getElementById('presents').textContent = fmt(p.presents);
+document.getElementById('elapsed').textContent = `Live · ${Math.floor(t / 3600)} h ${String(Math.floor(t % 3600 / 60)).padStart(2, '0')} m into the flight`;
+
+// bedtime banner frame: Santa somewhere over the Atlantic
+const pa = positionAt(14 * 3600 + 52 * 60); // 7:52 PM EST = 00:52 UTC
+drawMap(document.getElementById('alertMap'), pa.i, pa);
+document.getElementById('aCity').textContent = R[pa.i][0]; document.getElementById('aRegion').textContent = R[pa.i][1];
+
+// home
+drawMap(document.getElementById('homeMap'), R.length - 1, null);
+document.getElementById('finalCount').textContent = fmt(R[R.length - 1][6]);
+document.getElementById('stops').textContent = R.length - 2;
+
+// advent: fixed shuffled order, Dec 7
+const order = [14, 3, 21, 9, 1, 18, 6, 24, 11, 16, 4, 20, 8, 13, 23, 2, 17, 10, 19, 7, 12, 22, 5, 15];
+const icon = ['🎄','⛄','🎁','🦌','🔔','⭐','🦌','🧦','🕯️','❄️','🛷','🎅','🤶','🧸','🍬','🎶','🧣','🥛','🏔️','🌟','🎀','🪵','🧤','🌟'];
+const today = 7;
+document.getElementById('advent').innerHTML = order.map(d =>
+  d < today ? `<div class="door open"><small>${d}</small>${icon[d - 1]}</div>`
+  : d === today ? `<div class="door today"><small>${d}</small>${icon[d - 1]}</div>`
+  : `<div class="door">${d}</div>`).join('');
+
+// scale each 1280×800 frame to its box
+function fit() { document.querySelectorAll('.fit').forEach(b => b.firstElementChild.style.transform = `scale(${b.clientWidth / W})`); }
+addEventListener('resize', fit); fit();
+document.getElementById('ks').onchange = e => document.body.classList.toggle('show-ks', e.target.checked);
+</script>
+</body>
+</html>

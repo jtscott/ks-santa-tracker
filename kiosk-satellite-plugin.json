@@ -1,0 +1,324 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "santa-tracker",
+  "name": "Santa Tracker",
+  "version": "0.4.0",
+  "minAndroidSdk": 26,
+  "minAppVersion": "2026.11.1",
+  "entryClass": "santa.ks.SantaPlugin",
+  "description": "A Christmas screensaver. It counts the sleeps to Christmas Eve, shows an advent calendar in December where today's door jiggles until a tap opens it, counts down to Santa's takeoff, then follows him around the world on Christmas Eve. A bedtime banner nudges kids to bed and keeps them there until morning. It runs entirely on the kiosk, with no network or Home Assistant access.",
+  "author": "jtscott",
+  "license": "Apache-2.0",
+  "capabilities": [
+    "screensaver"
+  ],
+  "groups": [
+    {
+      "title": "Look"
+    },
+    {
+      "title": "Countdown"
+    },
+    {
+      "title": "Bedtime banner"
+    },
+    {
+      "title": "Testing"
+    }
+  ],
+  "settings": [
+    {
+      "key": "font",
+      "type": "select",
+      "title": "Numbers and titles font",
+      "default": "Storybook",
+      "options": [
+        "Storybook",
+        "Clean",
+        "Playful",
+        "Script",
+        "Typewriter"
+      ],
+      "group": "Look",
+      "description": "The font for door numbers, the big countdown, city names and the presents count. Storybook is a serif, Clean is sans-serif, Playful is casual handwriting, Script is cursive and Typewriter is typewriter type. Captions and banners stay sans-serif so they're easy to read."
+    },
+    {
+      "key": "countdownTakeoff",
+      "type": "boolean",
+      "title": "Takeoff countdown",
+      "default": true,
+      "group": "Countdown",
+      "description": "On the off-season and advent screens, a days, hours and minutes countdown to Santa's takeoff. The Christmas Eve morning screen always counts down."
+    },
+    {
+      "key": "countdownArrival",
+      "type": "boolean",
+      "title": "Our house countdown",
+      "default": true,
+      "group": "Countdown",
+      "description": "During the flight, how long until Santa reaches our house. Kiosk Satellite gives plugins no location, so it uses the stop named after the kiosk's time zone (America/Edmonton counts down to Edmonton), or the stop he reaches closest to local midnight when that city isn't on his route."
+    },
+    {
+      "key": "countdownSeconds",
+      "type": "boolean",
+      "title": "Show seconds",
+      "default": false,
+      "group": "Countdown",
+      "description": "Every countdown ticks each second. Redraws the screen every second, so it uses a little more power."
+    },
+    {
+      "key": "banner",
+      "type": "boolean",
+      "title": "Bedtime banner",
+      "default": true,
+      "group": "Bedtime banner",
+      "description": "A banner at the top of the screen on Christmas Eve that nudges kids toward bed, and keeps them there until morning. Off hides every banner and keeps your rows."
+    },
+    {
+      "key": "bannerStates",
+      "type": "list",
+      "title": "Banner states",
+      "group": "Bedtime banner",
+      "addTitle": "Add banner",
+      "maxItems": 16,
+      "row": {
+        "title": "text",
+        "subtitle": "hour"
+      },
+      "visibleWhen": {
+        "key": "banner",
+        "equals": true
+      },
+      "description": "Each row shows from its start time until the next shown row on the same day starts. Turn a row off to skip it, so the one before it stays up. Dec 24's last row carries on past midnight until the first Dec 25 row. Empty text hides the banner. Every night rows show on Dec 1 to 23. Reset banner states puts the defaults back.",
+      "default": [
+        {
+          "show": true,
+          "day": "Dec 24",
+          "hour": "12 PM",
+          "minute": ":00",
+          "emoji": "🎄",
+          "text": "It's Christmas Eve!",
+          "line2": "",
+          "style": "Normal"
+        },
+        {
+          "show": true,
+          "day": "Dec 24",
+          "hour": "6 PM",
+          "minute": ":30",
+          "emoji": "🌙",
+          "text": "Bedtime soon. Santa is on his way",
+          "line2": "",
+          "style": "Normal"
+        },
+        {
+          "show": true,
+          "day": "Dec 24",
+          "hour": "7 PM",
+          "minute": ":00",
+          "emoji": "🥛🍪",
+          "text": "Put out milk & cookies, and a carrot 🥕",
+          "line2": "",
+          "style": "Highlight"
+        },
+        {
+          "show": true,
+          "day": "Dec 24",
+          "hour": "7 PM",
+          "minute": ":30",
+          "emoji": "🛌",
+          "text": "Pajamas on, teeth brushed",
+          "line2": "",
+          "style": "Highlight"
+        },
+        {
+          "show": true,
+          "day": "Dec 24",
+          "hour": "7 PM",
+          "minute": ":45",
+          "emoji": "🚨",
+          "text": "RED ALERT: bedtime!",
+          "line2": "Santa only comes when you're asleep",
+          "style": "Red alert"
+        },
+        {
+          "show": true,
+          "day": "Dec 24",
+          "hour": "8 PM",
+          "minute": ":00",
+          "emoji": "💤",
+          "text": "Shh… Santa is nearby",
+          "line2": "",
+          "style": "Sleep"
+        },
+        {
+          "show": true,
+          "day": "Dec 25",
+          "hour": "12 AM",
+          "minute": ":00",
+          "emoji": "😴",
+          "text": "Too early! Back to bed until 7:00",
+          "line2": "",
+          "style": "Sleep"
+        },
+        {
+          "show": true,
+          "day": "Dec 25",
+          "hour": "7 AM",
+          "minute": ":00",
+          "emoji": "🎁",
+          "text": "Santa has been! Go wake the grown-ups",
+          "line2": "",
+          "style": "Morning"
+        },
+        {
+          "show": true,
+          "day": "Dec 25",
+          "hour": "12 PM",
+          "minute": ":00",
+          "emoji": "",
+          "text": "",
+          "line2": "",
+          "style": "Normal"
+        }
+      ],
+      "fields": [
+        {
+          "key": "show",
+          "type": "boolean",
+          "title": "Show",
+          "default": true,
+          "description": "Off skips this row, so the banner before it stays up until the next shown row."
+        },
+        {
+          "key": "day",
+          "type": "select",
+          "title": "Day",
+          "options": [
+            "Dec 24",
+            "Dec 25",
+            "Every night, Dec 1–23"
+          ],
+          "default": "Dec 24"
+        },
+        {
+          "key": "hour",
+          "type": "select",
+          "title": "Hour",
+          "options": [
+            "12 AM",
+            "1 AM",
+            "2 AM",
+            "3 AM",
+            "4 AM",
+            "5 AM",
+            "6 AM",
+            "7 AM",
+            "8 AM",
+            "9 AM",
+            "10 AM",
+            "11 AM",
+            "12 PM",
+            "1 PM",
+            "2 PM",
+            "3 PM",
+            "4 PM",
+            "5 PM",
+            "6 PM",
+            "7 PM",
+            "8 PM",
+            "9 PM",
+            "10 PM",
+            "11 PM"
+          ],
+          "default": "7 PM",
+          "description": "When this row starts, in the kiosk's local time."
+        },
+        {
+          "key": "minute",
+          "type": "select",
+          "title": "Minute",
+          "options": [
+            ":00",
+            ":15",
+            ":30",
+            ":45"
+          ],
+          "default": ":00"
+        },
+        {
+          "key": "emoji",
+          "type": "string",
+          "title": "Emoji",
+          "default": "",
+          "description": "One or two emoji before the text. Empty for none."
+        },
+        {
+          "key": "text",
+          "type": "string",
+          "title": "Text",
+          "default": "",
+          "description": "Empty hides the banner from this time on. If the text names a time, such as the wake-up row's 7:00, update it when you move that row."
+        },
+        {
+          "key": "line2",
+          "type": "string",
+          "title": "Second line",
+          "default": "",
+          "description": "Optional, smaller, under the text."
+        },
+        {
+          "key": "style",
+          "type": "select",
+          "title": "Style",
+          "options": [
+            "Normal",
+            "Highlight",
+            "Red alert",
+            "Sleep",
+            "Morning"
+          ],
+          "default": "Normal",
+          "description": "Highlight has a gold edge. Red alert is red and pulses slowly. Sleep dims the banner and the whole screen. Morning is green."
+        }
+      ]
+    },
+    {
+      "key": "preview",
+      "type": "select",
+      "title": "Preview",
+      "default": "Off",
+      "options": [
+        "Off",
+        "Off-season",
+        "Advent",
+        "Pre-flight",
+        "Live",
+        "Bedtime (red alert)",
+        "Home",
+        "Custom"
+      ],
+      "group": "Testing",
+      "description": "Show the screensaver as it looks at another time of year, so you can check it now. Time keeps moving from that moment. A Preview label shows on screen. Set it back to Off when you're done. Where takeoff falls at or before midnight on Dec 24 (Hawaii, Samoa), there is no Pre-flight screen, so that preview shows the flight."
+    },
+    {
+      "key": "previewTime",
+      "type": "string",
+      "title": "Preview time",
+      "default": "",
+      "group": "Testing",
+      "visibleWhen": {
+        "key": "preview",
+        "equals": "Custom"
+      },
+      "description": "Local date and time to preview, such as 2026-12-24 18:30."
+    }
+  ],
+  "commands": [
+    {
+      "id": "resetBanner",
+      "title": "Reset banner states"
+    }
+  ]
+}
