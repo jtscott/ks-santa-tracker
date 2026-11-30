@@ -190,6 +190,54 @@ final class Advent {
 
     private static String pad(long n) { return (n < 10 ? "0" : "") + n; }
 
+    /** The Weather preview options, and the look each one shows. */
+    static final List<String> WEATHER_PREVIEWS = Arrays.asList("Off", "Clear night", "Sunny", "Partly cloudy", "Cloudy", "Fog", "Rain", "Snow", "Storm");
+    static final String[] WEATHER_LOOKS = {null, "clear", "sunny", "partly", "cloudy", "fog", "rain", "snow", "storm"};
+
+    /** Soft clouds as [x, y, x radius, y radius], fractions of the stage, as santa.js CLOUDS. Partly cloudy uses the first three. */
+    static final float[][] CLOUDS = {{0.18f, 0.14f, 0.30f, 0.09f}, {0.55f, 0.09f, 0.34f, 0.10f}, {0.86f, 0.18f, 0.26f, 0.08f},
+        {0.36f, 0.28f, 0.30f, 0.08f}, {0.74f, 0.33f, 0.30f, 0.07f}};
+
+    /**
+     * The sky for a Home Assistant weather condition: clear, sunny, partly, cloudy, fog, rain, snow or storm. Snow falls
+     * only in snow: not everyone has a white Christmas. "" (unknown states, or no entity) is the usual snowy night.
+     */
+    static String weatherLook(String condition) {
+        if (condition == null) return "";
+        switch (condition) {
+            case "partlycloudy": case "windy-variant": return "partly";
+            case "cloudy": return "cloudy";
+            case "fog": return "fog";
+            case "rainy": case "pouring": return "rain";
+            case "snowy": case "snowy-rainy": return "snow";
+            case "lightning": case "lightning-rainy": case "hail": return "storm";
+            case "sunny": return "sunny";
+            case "clear-night": case "windy": case "exceptional": return "clear";
+            default: return "";
+        }
+    }
+
+    // Zones south of the equator in tzdata's zone.tab, and the ICU and old names Android may report for them.
+    private static final String SOUTH = " Africa/Blantyre Africa/Brazzaville Africa/Bujumbura Africa/Dar_es_Salaam Africa/Gaborone Africa/Harare Africa/Johannesburg Africa/Kigali Africa/Kinshasa Africa/Luanda Africa/Lubumbashi Africa/Lusaka Africa/Maputo Africa/Maseru Africa/Mbabane Africa/Nairobi Africa/Windhoek" +
+        " America/Araguaina America/Asuncion America/Bahia America/Belem America/Buenos_Aires America/Campo_Grande America/Catamarca America/Cordoba America/Coyhaique America/Cuiaba America/Eirunepe America/Fortaleza America/Guayaquil America/Jujuy America/La_Paz America/Lima America/Maceio America/Manaus America/Mendoza America/Montevideo America/Noronha America/Porto_Acre America/Porto_Velho America/Punta_Arenas America/Recife America/Rio_Branco America/Rosario America/Santarem America/Santiago America/Sao_Paulo" +
+        " Asia/Dili Asia/Jakarta Asia/Jayapura Asia/Makassar Asia/Pontianak Asia/Ujung_Pandang" +
+        " Atlantic/South_Georgia Atlantic/St_Helena Atlantic/Stanley" +
+        " Indian/Antananarivo Indian/Chagos Indian/Christmas Indian/Cocos Indian/Comoro Indian/Kerguelen Indian/Mahe Indian/Mauritius Indian/Mayotte Indian/Reunion" +
+        " Pacific/Apia Pacific/Auckland Pacific/Bougainville Pacific/Chatham Pacific/Easter Pacific/Efate Pacific/Enderbury Pacific/Fakaofo Pacific/Fiji Pacific/Funafuti Pacific/Galapagos Pacific/Gambier Pacific/Guadalcanal Pacific/Kanton Pacific/Marquesas Pacific/Nauru Pacific/Niue Pacific/Norfolk Pacific/Noumea Pacific/Pago_Pago Pacific/Pitcairn Pacific/Port_Moresby Pacific/Rarotonga Pacific/Samoa Pacific/Tahiti Pacific/Tongatapu Pacific/Wallis" +
+        " US/Samoa" + " ";
+
+    /**
+     * Christmas is summer south of the equator, so the default sky there is a clear night, not falling snow. Plugins get
+     * no location, so the zone decides: the list above, every Australia/, Antarctica/, America/Argentina/, Brazil/,
+     * Chile/ and NZ zone, or any zone whose daylight saving runs in January.
+     */
+    static boolean southern(ZoneId zone) {
+        String id = zone.getId();
+        if (id.matches("(Australia|Antarctica|America/Argentina|Brazil|Chile)/.*|NZ.*") || SOUTH.contains(" " + id + " ")) return true;
+        int year = java.time.Year.now(zone).getValue();
+        return zone.getRules().isDaylightSavings(ZonedDateTime.of(year, 1, 15, 12, 0, 0, 0, zone).toInstant());
+    }
+
     static int doorColor(int position) {
         if (position % 4 == 1) return 2;
         return position % 3 == 0 ? 1 : 0;

@@ -28,6 +28,34 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: radial-gradi
 .pines { bottom: 8px; width: 100%; height: 60px; fill: #0d1636; }
 .ground { bottom: 0; width: 100%; height: 10px; background: rgba(220,230,255,.16); }
 #stage .p, #stage.portrait .l { display: none; }
+
+/* Weather from Home Assistant, on the countdown and advent screens: a sky under everything, clouds over the pines' sky,
+   haze over the pines. As AdventView.drawScenery; the page alone lets the rain and snow fall and the lightning flash. */
+.wx, .clouds, .haze { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+.wx.is-cloudy, .wx.is-rain, .wx.is-storm, [data-sky=cloudy], [data-sky=rain], [data-sky=storm] { background: radial-gradient(ellipse at 50% 120%, #2a3346, #121722 70%); }
+.wx.is-snow, [data-sky=snow] { background: radial-gradient(ellipse at 50% 120%, #34405a, #161d2e 70%); }
+.wx.is-fog, [data-sky=fog] { background: radial-gradient(ellipse at 50% 120%, #2a3550, #111a33 70%); }
+.wx.is-partly ~ .aurora, .wx.is-fog ~ .aurora, .wx.is-cloudy ~ .sky, .wx.is-cloudy ~ .aurora, .wx.is-rain ~ .sky, .wx.is-rain ~ .aurora,
+.wx.is-snow ~ .sky, .wx.is-snow ~ .aurora, .wx.is-storm ~ .sky, .wx.is-storm ~ .aurora, .wx.is-sunny ~ .sky, .wx.is-sunny ~ .aurora { display: none !important; }
+.wx.is-fog ~ .sky { opacity: .3; }
+/* Snow falls only when it snows: with a weather entity, clear, sunny, cloudy and foggy skies stay dry. */
+.wx.is-clear ~ .snow, .wx.is-sunny ~ .snow, .wx.is-partly ~ .snow, .wx.is-cloudy ~ .snow, .wx.is-fog ~ .snow { display: none; }
+/* A sunny day: deep day blue, so the light text still reads, and the moon becomes the sun behind the team. */
+.wx.is-sunny, [data-sky=sunny] { background: radial-gradient(ellipse at 50% 120%, #26588f, #0f2c5c 70%); }
+.wx.is-sunny ~ .moon { background: radial-gradient(circle at 50% 50%, #fff6c8, #ffd75e 60%, #ffb830); box-shadow: 0 0 90px 30px rgba(255,214,94,.35); }
+/* Clouds hold still: a drifting full-stage layer would run all day for little. */
+.haze.is-fog { top: auto; bottom: 0; height: 320px; background: linear-gradient(rgba(170,179,214,0), rgba(170,179,214,.35)); }
+.haze.is-storm { background: #dfe6ff; opacity: 0; animation: flash 11s linear infinite; }
+@keyframes flash { 0%, 90% { opacity: 0; } 91% { opacity: .22; } 92% { opacity: 0; } 94% { opacity: .14; } 95%, 100% { opacity: 0; } }
+/* Rain: the snow layers' flakes stretched into streaks, falling fast. */
+.wx.is-rain ~ .snow, .wx.is-storm ~ .snow { background-image: radial-gradient(1px 9px at 20px 30px, rgba(180,200,255,.55), transparent),
+    radial-gradient(1px 8px at 140px 90px, rgba(180,200,255,.45), transparent), radial-gradient(1px 10px at 260px 40px, rgba(180,200,255,.6), transparent),
+    radial-gradient(1px 8px at 330px 160px, rgba(180,200,255,.45), transparent), radial-gradient(1px 9px at 80px 200px, rgba(180,200,255,.5), transparent);
+  animation-duration: 1.4s; }
+.wx.is-rain ~ .snow.b, .wx.is-storm ~ .snow.b { animation-duration: 2s; }
+/* Snow: denser flakes. */
+.wx.is-snow ~ .snow { background-size: 220px 240px; }
+.wx.is-snow ~ .snow.b { background-size: 300px 240px; opacity: .9; }
 #stage.portrait .p { display: block; }
 
 /* Fairy lights. Each group is its own layer, so dimming it is a cheap opacity change. */
@@ -188,3 +216,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: radial-gradi
 #dim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: #000; opacity: 0; pointer-events: none; }
 .sleep #dim { opacity: .6; }
 .sleep #stage *, .sleep #stage *::before, .sleep #stage *::after { animation-play-state: paused !important; }
+/* Sleep pauses every animation; a flash caught mid-way would stay lit all night. */
+.sleep .haze.is-storm { display: none; }

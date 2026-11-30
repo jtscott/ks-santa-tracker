@@ -26,12 +26,15 @@ public final class SantaTest {
         final List<Map<String, Object>> options = new ArrayList<>();
         final List<OverlayFactory> factories = new ArrayList<>();
         final boolean touch;
+        final java.util.Set<String> subscribed = new java.util.HashSet<>();
 
         Host(boolean touch) { this.touch = touch; }
 
         @Override public void showWindow(String title, String message, String buttonLabel) {}
         @Override public void hideWindow() {}
         @Override public void log(String message) {}
+        @Override public void subscribe(String event) { subscribed.add(event); }
+        @Override public void unsubscribe(String event) { subscribed.remove(event); }
 
         @Override
         public void publishScreensaverAsset(String key, String title, String entry, Map<String, Object> data) {
@@ -69,6 +72,7 @@ public final class SantaTest {
         previewKeepsTime();
         look();
         finalReview();
+        weather();
         System.out.println("SantaTest passed");
     }
 
@@ -375,6 +379,119 @@ public final class SantaTest {
         assert Boolean.FALSE.equals(page.last(0).get("countdownSeconds"));
         assert "America/New_York".equals(page.last(0).get("zone")) : "the page gets the zone, so a new zone republishes it";
         p2.stop();
+    }
+
+    static Map<String, Object> entity(String status, String state) {
+        Map<String, Object> m = new HashMap<>();
+        m.put("status", status);
+        m.put("state", state);
+        return m;
+    }
+
+    static void weather() {
+        assert Advent.weatherLook("pouring").equals("rain") && Advent.weatherLook("snowy-rainy").equals("snow");
+        assert Advent.weatherLook("lightning-rainy").equals("storm") && Advent.weatherLook("partlycloudy").equals("partly");
+        assert Advent.weatherLook("sunny").equals("sunny") && Advent.weatherLook("clear-night").equals("clear");
+        assert Advent.weatherLook("21.5").isEmpty() && Advent.weatherLook(null).isEmpty();
+        assert Advent.WEATHER_PREVIEWS.size() == Advent.WEATHER_LOOKS.length;
+
+        Host host = new Host(false);
+        // Each read moves the clock a second, past the four-publishes-a-second guard.
+        AtomicLong now = new AtomicLong(at(2026, 6, 1, 12, 0, NY));
+        SantaPlugin plugin = new SantaPlugin(() -> now.addAndGet(1000), () -> NY);
+        Map<String, Object> settings = new HashMap<>();
+        plugin.start(host, settings);
+        assert host.subscribed.isEmpty() && "".equals(host.last(0).get("weather")) : "no entity, no subscription, clear sky";
+        settings.put("weatherEntity", "weather.home");
+        plugin.configure(settings);
+        assert host.subscribed.equals(java.util.Collections.singleton("ha.entity.weather.home"));
+        plugin.onEvent("ks.ha.entity.weather.home", entity("available", "snowy"));
+        assert "snow".equals(host.last(0).get("weather"));
+        int n = host.publishes.size();
+        plugin.onEvent("ks.ha.entity.weather.home", entity("connecting", null));
+        plugin.onEvent("ks.ha.entity.weather.other", entity("available", "rainy"));
+        assert host.publishes.size() == n : "a reconnect keeps the sky, and other entities are ignored";
+        plugin.onEvent("ks.ha.entity.weather.home", entity("disconnected", null));
+        assert "".equals(host.last(0).get("weather")) : "signed out or offline: no stale storm";
+        plugin.onEvent("ks.ha.entity.weather.home", entity("available", "snowy"));
+        plugin.onEvent("ks.ha.entity.weather.home", entity("unavailable", "unavailable"));
+        assert "".equals(host.last(0).get("weather")) : "an unavailable entity shows the usual sky";
+        // The Weather preview wins over the entity.
+        settings.put("weatherPreview", "Storm");
+        plugin.configure(settings);
+        assert "storm".equals(host.last(0).get("weather"));
+        settings.put("weatherPreview", "Off");
+        settings.put("weatherEntity", "");
+        plugin.configure(settings);
+        assert host.subscribed.isEmpty() && "".equals(host.last(0).get("weather")) : "clearing the entity unsubscribes";
+        plugin.stop();
+        // A restart subscribes again: KS revoked the old session's subscriptions.
+        settings.put("weatherEntity", "weather.home");
+        Host again = new Host(false);
+        plugin.start(again, settings);
+        assert again.subscribed.contains("ha.entity.weather.home");
+        plugin.stop();
+        // A weather change republishes the tap view too, so it draws the new sky.
+        Host touch = new Host(true);
+        SantaPlugin advent = new SantaPlugin(() -> at(2026, 12, 7, 12, 0, NY), () -> NY);
+        advent.start(touch, settings);
+        int views = touch.factories.size();
+        advent.onEvent("ks.ha.entity.weather.home", entity("available", "fog"));
+        assert touch.factories.size() == views + 1 && "native".equals(touch.last());
+        advent.stop();
+
+        // During the flight the map has no sky: a weather change publishes nothing.
+        Host flight = new Host(false);
+        SantaPlugin live = new SantaPlugin(() -> at(2026, 12, 24, 12, 0, NY), () -> NY);
+        live.start(flight, settings);
+        int before = flight.publishes.size();
+        live.onEvent("ks.ha.entity.weather.home", entity("available", "pouring"));
+        assert flight.publishes.size() == before && "".equals(flight.last(0).get("weather"));
+        live.stop();
+
+        // Weather comes back once Home ends: on Boxing Day in Sydney the scenery shows the weather again.
+        ZoneId syd = ZoneId.of("Australia/Sydney");
+        Host boxing = new Host(false);
+        SantaPlugin dec26 = new SantaPlugin(() -> at(2026, 12, 26, 12, 0, syd), () -> syd);
+        dec26.start(boxing, settings);
+        dec26.onEvent("ks.ha.entity.weather.home", entity("available", "sunny"));
+        assert "sunny".equals(boxing.last(0).get("weather")) : boxing.last(0).get("weather");
+        dec26.onEvent(null, null); // a malformed event can't throw
+        dec26.stop();
+
+        // No weather: snow in the north, a clear night in the south, by zone, including names Android may report.
+        for (String z : new String[] {"Australia/Sydney", "Pacific/Auckland", "NZ", "America/Sao_Paulo", "America/Buenos_Aires",
+            "America/Argentina/Cordoba", "Africa/Harare", "America/La_Paz", "Pacific/Pago_Pago", "US/Samoa", "America/Santiago", "Asia/Jakarta"}) {
+            assert Advent.southern(ZoneId.of(z)) : z;
+        }
+        for (String z : new String[] {"America/Edmonton", "Europe/London", "Asia/Tokyo", "Pacific/Honolulu", "America/Bogota", "UTC"}) {
+            assert !Advent.southern(ZoneId.of(z)) : z;
+        }
+        Host south = new Host(false);
+        SantaPlugin aus = new SantaPlugin(() -> at(2026, 6, 1, 12, 0, syd), () -> syd);
+        aus.start(south, new HashMap<>());
+        assert "clear".equals(south.last(0).get("weather"));
+        aus.stop();
+
+        // A host that throws can't escape onEvent, and a failed subscribe is retried on the next save.
+        Host broken = new Host(false) {
+            boolean fail = true;
+            @Override public void subscribe(String event) {
+                if (fail) { fail = false; throw new IllegalStateException("not yet"); }
+                super.subscribe(event);
+            }
+            @Override public void publishScreensaverAsset(String key, String title, String entry, Map<String, Object> data) {
+                if ("storm".equals(data.get("weather"))) throw new IllegalStateException("rate_limited");
+                super.publishScreensaverAsset(key, title, entry, data);
+            }
+        };
+        SantaPlugin retry = new SantaPlugin(() -> now.addAndGet(1000), () -> NY);
+        retry.start(broken, settings);
+        assert broken.subscribed.isEmpty();
+        retry.configure(settings);
+        assert broken.subscribed.contains("ha.entity.weather.home") : "retried";
+        retry.onEvent("ks.ha.entity.weather.home", entity("available", "lightning"));
+        retry.stop();
     }
 
     /** Regressions from the v0.4.0 pre-release reviews. */

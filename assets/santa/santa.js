@@ -71,11 +71,26 @@ function skyHtml(w, h) {
   }).join('') + '</svg>';
 }
 
-// Stars, a faint aurora and pines on the snowy skyline, one set per stage shape, the other hidden by CSS.
-function sceneryHtml() {
-  return '<div class="sky l">' + skyHtml(1280, 800) + '</div><div class="sky p">' + skyHtml(800, 1280) + '</div><div class="aurora"></div>' +
+// The weather looks from Advent.weatherLook; '' is the usual snowy night.
+var WEATHERS = ['clear', 'sunny', 'partly', 'cloudy', 'fog', 'rain', 'snow', 'storm'];
+// Soft clouds as [x, y, x radius, y radius], fractions of the stage, as Advent.CLOUDS. Partly cloudy uses the first three.
+var CLOUDS = [[0.18, 0.14, 0.30, 0.09], [0.55, 0.09, 0.34, 0.10], [0.86, 0.18, 0.26, 0.08], [0.36, 0.28, 0.30, 0.08], [0.74, 0.33, 0.30, 0.07]];
+
+function cloudsHtml(weather) {
+  var n = weather === 'partly' ? 3 : ['cloudy', 'rain', 'snow', 'storm'].indexOf(weather) >= 0 ? CLOUDS.length : 0;
+  if (!n) return '';
+  return '<div class="clouds" style="background:' + CLOUDS.slice(0, n).map(function (c) {
+    return 'radial-gradient(ellipse ' + c[2] * 100 + '% ' + c[3] * 100 + '% at ' + c[0] * 100 + '% ' + c[1] * 100 + '%, rgba(170,179,214,.25), rgba(170,179,214,0))';
+  }).join(',') + '"></div>';
+}
+
+// Stars, a faint aurora and pines on the snowy skyline, one set per stage shape, the other hidden by CSS. The weather
+// layer comes first, so CSS can restyle the sky and snow after it; fog's haze and storm's flash come last, over the pines.
+function sceneryHtml(weather) {
+  var wx = WEATHERS.indexOf(weather) >= 0 ? weather : '';
+  return '<div class="wx is-' + wx + '"></div><div class="sky l">' + skyHtml(1280, 800) + '</div><div class="sky p">' + skyHtml(800, 1280) + '</div><div class="aurora"></div>' + cloudsHtml(wx) +
     '<svg class="pines l" viewBox="0 0 1280 60"><path d="' + pines(1280) + '"/></svg>' +
-    '<svg class="pines p" viewBox="0 0 800 60"><path d="' + pines(800) + '"/></svg><div class="ground"></div>';
+    '<svg class="pines p" viewBox="0 0 800 60"><path d="' + pines(800) + '"/></svg><div class="ground"></div>' + (wx === 'fog' || wx === 'storm' ? '<div class="haze is-' + wx + '"></div>' : '');
 }
 
 var BULBS = ['#ffd166', '#ff5c6c', '#4cd98c', '#7cc4ff', '#fff4d2'];
@@ -251,15 +266,16 @@ function mapHtml(seenUpTo, live) {
 function view(s, now, o) {
   o = o || {};
   var sleeps = s.sleeps === 1 ? 'sleep' : 'sleeps', takeoffShown = o.countdownTakeoff !== false;
+  var weather = o.weather; // the plugin's choice: '' snowy night in the north, clear in the south, or HA's weather
   switch (s.phase) {
     case 'offseason':
-      return sceneryHtml() + '<div class="snow"></div><div class="snow b"></div><div class="moon">' + TEAM + '</div>' +
+      return sceneryHtml(weather) + '<div class="snow"></div><div class="snow b"></div><div class="moon">' + TEAM + '</div>' +
         '<div class="center"><div class="big">' + s.sleeps + '</div>' +
         '<div class="sub">' + sleeps + ' until Christmas Eve</div>' +
         '<div class="meta">Christmas Eve · ' + esc(s.eve.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })) + '</div>' +
         (takeoffShown ? '<div class="meta">Takeoff in ' + countdownHtml(s.takeoff, now, o) + '</div>' : '') + '</div>';
     case 'advent':
-      return sceneryHtml() + '<div class="snow b"></div><div class="advent">' + ORDER.map(function (n, i) {
+      return sceneryHtml(weather) + '<div class="snow b"></div><div class="advent">' + ORDER.map(function (n, i) {
         var c = ' c' + doorColor(i + 1);
         if (n > s.day) return '<div class="door' + c + '">' + n + '</div>';
         return '<div class="door open' + (n === s.day ? ' today' : '') + '"><small>' + n + '</small>' + DAYS[n - 1][0] +
@@ -269,7 +285,7 @@ function view(s, now, o) {
         '<div class="meta">' + s.sleeps + ' ' + sleeps + ' until Christmas Eve' +
         (takeoffShown ? ' · Takeoff in ' + countdownHtml(s.takeoff, now, o) : '') + '</div></div>';
     case 'preflight':
-      return sceneryHtml() + '<div class="snow"></div><div class="snow b"></div><div class="center">' +
+      return sceneryHtml(weather) + '<div class="snow"></div><div class="snow b"></div><div class="center">' +
         '<div class="door24">' + DAYS[23][0] + '</div><div class="meta">Door 24 · ' + esc(DAYS[23][1]) + '</div>' +
         '<div class="label">Takeoff in</div><div class="big count' + (o.countdownSeconds ? ' secs' : '') + '">' + countdownHtml(s.takeoff, now, o) + '</div>' +
         '<div class="meta">Santa leaves the North Pole at ' + esc(timeText(s.takeoff)) + '</div></div>';
@@ -366,6 +382,8 @@ function start() {
       lastKey = key;
       stage.innerHTML = view(s, t, options) + garlandHtml(1280, 'l') + garlandHtml(800, 'p') + (preview ? '<div class="preview">Preview</div>' : '');
       live = s.phase === 'live' ? { takeoff: s.takeoff, seen: -1 } : null;
+      // Any bars around the stage take the weather's sky too; the map screens keep the night.
+      document.body.setAttribute('data-sky', s.phase === 'live' || s.phase === 'home' ? '' : options.weather || '');
       if (live) updateLive(stage, live, t, options.countdownSeconds);
     }
   }
@@ -392,7 +410,7 @@ function start() {
 
 if (typeof module === 'object' && module.exports) {
   module.exports = { takeoff: takeoff, phaseAt: phaseAt, positionAt: positionAt, trailPath: trailPath, previewNow: previewNow, bannerAt: bannerAt,
-    countdown: countdown, arrivalHere: arrivalHere, countdownText: countdownText, updateCountdowns: updateCountdowns, esc: esc, stars: stars, pines: pines, garlandHtml: garlandHtml, doorColor: doorColor, FONTS: FONTS, view: view, bannerHtml: bannerHtml, mapXY: mapXY, DAYS: DAYS, ORDER: ORDER, FLIGHT: FLIGHT, STOPS: STOPS };
+    countdown: countdown, arrivalHere: arrivalHere, countdownText: countdownText, updateCountdowns: updateCountdowns, esc: esc, stars: stars, pines: pines, CLOUDS: CLOUDS, WEATHERS: WEATHERS, garlandHtml: garlandHtml, doorColor: doorColor, FONTS: FONTS, view: view, bannerHtml: bannerHtml, mapXY: mapXY, DAYS: DAYS, ORDER: ORDER, FLIGHT: FLIGHT, STOPS: STOPS };
 } else {
   start();
 }

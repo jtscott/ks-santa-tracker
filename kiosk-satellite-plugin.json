@@ -3,20 +3,24 @@
   "apiVersion": 1,
   "id": "santa-tracker",
   "name": "Santa Tracker",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "minAndroidSdk": 26,
   "minAppVersion": "2026.11.1",
   "entryClass": "santa.ks.SantaPlugin",
-  "description": "A Christmas screensaver. It counts the sleeps to Christmas Eve, shows an advent calendar in December where today's door jiggles until a tap opens it, counts down to Santa's takeoff, then follows him around the world on Christmas Eve. A bedtime banner nudges kids to bed and keeps them there until morning. It runs entirely on the kiosk, with no network or Home Assistant access.",
+  "description": "A Christmas screensaver. It counts the sleeps to Christmas Eve, shows an advent calendar in December where today's door jiggles until a tap opens it, counts down to Santa's takeoff, then follows him around the world on Christmas Eve. A bedtime banner nudges kids to bed and keeps them there until morning. It runs on the kiosk with no network access. Optionally, it reads one Home Assistant weather entity so the sky on screen matches the sky outside.",
   "author": "jtscott",
   "license": "Apache-2.0",
   "icon": "icon.png",
   "capabilities": [
-    "screensaver"
+    "screensaver",
+    "host.read"
   ],
   "groups": [
     {
       "title": "Look"
+    },
+    {
+      "title": "Weather"
     },
     {
       "title": "Countdown"
@@ -43,6 +47,15 @@
       ],
       "group": "Look",
       "description": "The font for door numbers, the big countdown, city names and the presents count. Storybook is a serif, Clean is sans-serif, Playful is casual handwriting, Script is cursive and Typewriter is typewriter type. Captions and banners stay sans-serif so they're easy to read."
+    },
+    {
+      "key": "weatherEntity",
+      "type": "entity",
+      "title": "Weather entity",
+      "default": "",
+      "group": "Weather",
+      "domain": "weather",
+      "description": "Optional. A Home Assistant weather entity, such as weather.home. The countdown and advent screens then show the weather outside: a clear night, a sunny day, clouds, fog, rain, snow or a storm, with snow falling only when it snows. Empty keeps the snowy night, or a clear summer night in southern time zones such as Australia's. The live map stays as it is."
     },
     {
       "key": "countdownTakeoff",
@@ -314,6 +327,25 @@
         "equals": "Custom"
       },
       "description": "Local date and time to preview, such as 2026-12-24 18:30."
+    },
+    {
+      "key": "weatherPreview",
+      "type": "select",
+      "title": "Weather preview",
+      "default": "Off",
+      "group": "Testing",
+      "options": [
+        "Off",
+        "Clear night",
+        "Sunny",
+        "Partly cloudy",
+        "Cloudy",
+        "Fog",
+        "Rain",
+        "Snow",
+        "Storm"
+      ],
+      "description": "Shows a weather sky instead of the weather entity's, to check each look. Set it back to Off when you're done."
     }
   ],
   "commands": [

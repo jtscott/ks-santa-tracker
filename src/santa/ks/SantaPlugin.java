@@ -38,10 +38,12 @@ public final class SantaPlugin implements KioskPlugin {
     private volatile PluginHost host;
     private ScheduledExecutorService timer;
     private Map<String, Object> savedSettings = new LinkedHashMap<>();
+    private String weatherEntity = "", haWeather = ""; // the chosen HA entity, and the look its condition gives
 
     /** The settings that shape the screen, and when they were set, swapped as one for the view's main thread. */
     static final class Shown {
         final String preview, previewTime, font;
+        final String weatherPreview; // a Weather preview's look, or null to follow Home Assistant
         final boolean banner, takeoffCountdown, arrivalCountdown, seconds;
         final List<Banner.Row> rows;
         final long at;
@@ -57,11 +59,13 @@ public final class SantaPlugin implements KioskPlugin {
             seconds = Boolean.TRUE.equals(settings.get("countdownSeconds"));
             Object f = settings.get("font");
             font = Advent.FONTS.contains(f) ? (String) f : "Storybook";
+            int w = Advent.WEATHER_PREVIEWS.indexOf(settings.get("weatherPreview"));
+            weatherPreview = w > 0 ? Advent.WEATHER_LOOKS[w] : null;
             rows = settings.containsKey("bannerStates") ? Banner.rows(settings.get("bannerStates")) : Banner.defaults();
             this.at = at;
         }
 
-        String key() { return preview + "|" + previewTime + "|" + font + "|" + banner + "|" + takeoffCountdown + arrivalCountdown + seconds + "|" + rows; }
+        String key() { return preview + "|" + previewTime + "|" + font + "|" + banner + "|" + takeoffCountdown + arrivalCountdown + seconds + "|" + weatherPreview + "|" + rows; }
     }
 
     private volatile Shown shown;
@@ -83,6 +87,8 @@ public final class SantaPlugin implements KioskPlugin {
         published = null;
         touchUnavailable = false;
         retryScheduled = false;
+        weatherEntity = ""; // KS revoked the old session's subscriptions; configure subscribes again
+        haWeather = "";
         timer = Executors.newSingleThreadScheduledExecutor(runnable -> {
             Thread thread = new Thread(runnable, "santa-tracker");
             thread.setDaemon(true);
@@ -96,6 +102,7 @@ public final class SantaPlugin implements KioskPlugin {
     @Override
     public synchronized void configure(Map<String, Object> settings) {
         savedSettings = new LinkedHashMap<>(settings);
+        followWeather(settings.get("weatherEntity"));
         Shown old = shown;
         // A running preview keeps its clock when only the banner rows change.
         Shown probe = new Shown(settings, 0);
@@ -103,6 +110,33 @@ public final class SantaPlugin implements KioskPlugin {
         Shown next = new Shown(settings, samePreview ? old.at : clock.getAsLong());
         if (old == null || !next.key().equals(old.key())) shown = next;
         refresh();
+    }
+
+    /** Follows the chosen weather entity's condition through KS, or stops when the choice is cleared. */
+    private void followWeather(Object setting) {
+        String entity = setting instanceof String ? ((String) setting).trim() : "";
+        if (entity.equals(weatherEntity) || host == null) return;
+        String old = weatherEntity;
+        // Forget the old entity first, so its events are ignored even if unsubscribing fails.
+        weatherEntity = "";
+        haWeather = "";
+        try {
+            if (!old.isEmpty()) host.unsubscribe("ha.entity." + old);
+        } catch (RuntimeException | NoSuchMethodError e) {
+            // revoked or older KS: nothing more to stop
+        }
+        if (entity.isEmpty()) return;
+        try {
+            host.subscribe("ha.entity." + entity);
+            weatherEntity = entity; // only once subscribed, so the next configure retries a failure
+        } catch (RuntimeException | NoSuchMethodError e) {
+            // Without host.read, or a bad ID: keep the usual sky.
+            try {
+                host.log("Santa Tracker can't follow " + entity + ": " + e);
+            } catch (RuntimeException revoked) {
+                // the session ended
+            }
+        }
     }
 
     private Long previewBase(Shown s) {
@@ -133,6 +167,16 @@ public final class SantaPlugin implements KioskPlugin {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("previewBase", base == null ? null : (Object) (double) base);
         data.put("font", s.font);
+        String weather = s.weatherPreview != null ? s.weatherPreview : haWeather;
+        // The live map and Home screens have no sky, so a weather change there would only reload the map. The 30
+        // second tick publishes the weather once the scenery is back, at the end of Home as santa.js phaseAt.
+        int thisYear = Instant.ofEpochMilli(t).atZone(z).getYear(); // not year, which has moved on after Dec 25
+        long t0 = Advent.takeoff(thisYear);
+        long homeEnd = Math.max(t0 + Advent.FLIGHT + 12 * 3_600_000L, ZonedDateTime.of(thisYear, 12, 26, 0, 0, 0, 0, z).toInstant().toEpochMilli());
+        if (s.weatherPreview == null && t >= t0 && t < homeEnd) weather = "";
+        // No weather: falling snow in the north, a clear summer night in the south.
+        else if (weather.isEmpty() && Advent.southern(z)) weather = "clear";
+        data.put("weather", weather);
         data.put("countdownTakeoff", s.takeoffCountdown);
         data.put("countdownArrival", s.arrivalCountdown);
         data.put("countdownSeconds", s.seconds);
@@ -148,7 +192,7 @@ public final class SantaPlugin implements KioskPlugin {
         if (tappable) {
             try {
                 AtomicReference<String> opened = base != null ? previewOpenedDay : openedDay;
-                host.publishScreensaverView(KEY, TITLE, new AdventView.Factory(this::shownTime, this::shownSettings, z, opened, base != null), true);
+                host.publishScreensaverView(KEY, TITLE, new AdventView.Factory(this::shownTime, this::shownSettings, z, opened, base != null, weather), true);
                 published = next;
                 return;
             } catch (UnsupportedOperationException | NoSuchMethodError e) {
@@ -216,7 +260,15 @@ public final class SantaPlugin implements KioskPlugin {
     }
 
     @Override
-    public void onEvent(String event, Map<String, Object> payload) {}
+    public synchronized void onEvent(String event, Map<String, Object> payload) {
+        if (host == null || payload == null || weatherEntity.isEmpty() || !("ks.ha.entity." + weatherEntity).equals(event)) return;
+        Object status = payload.get("status"), state = payload.get("state");
+        if ("connecting".equals(status)) return; // keep the sky while KS reconnects; disconnected (or signed out) clears it
+        String look = "available".equals(status) && state instanceof String ? Advent.weatherLook((String) state) : "";
+        if (look.equals(haWeather)) return;
+        haWeather = look;
+        refreshQuietly(); // a new look republishes; a callback that throws would get the plugin disabled
+    }
 
     @Override
     public void stop() {

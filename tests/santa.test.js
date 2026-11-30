@@ -225,4 +225,28 @@ assert.strictEqual((css.match(/\{/g) || []).length, (css.match(/\}/g) || []).len
   assert.deepStrictEqual(javaHours, hours, 'Banner.java HOURS match the manifest');
 }
 
+
+// Weather: the page draws the look the plugin sends, ignores anything else, and shares Advent.java's clouds.
+{
+  const fs = require('fs'), path = require('path');
+  const advent = fs.readFileSync(path.join(__dirname, '../src/santa/ks/Advent.java'), 'utf8');
+  const javaClouds = advent.match(/CLOUDS = \{([^;]+)\};/)[1].match(/\{[^{}]+\}/g).map(c => c.match(/[\d.]+/g).map(Number));
+  assert.deepStrictEqual(javaClouds, s.CLOUDS, 'Advent.java CLOUDS match santa.js');
+  const javaLooks = advent.match(/WEATHER_LOOKS = \{null, ([^}]+)\}/)[1].match(/"([^"]+)"/g).map(x => x.slice(1, -1));
+  assert.deepStrictEqual(javaLooks, s.WEATHERS, 'every Java look has a page look');
+  const css = fs.readFileSync(path.join(__dirname, '../assets/santa/santa.css'), 'utf8');
+  for (const w of s.WEATHERS) assert.ok(css.includes('.wx.is-' + w), 'santa.css styles ' + w);
+  const off = s.phaseAt(local(2026, 6, 1, 12));
+  assert.ok(s.view(off, local(2026, 6, 1, 12), { weather: 'rain' }).includes('<div class="wx is-rain">'));
+  assert.ok(s.view(off, local(2026, 6, 1, 12), { weather: 'partly' }).includes('class="clouds"'));
+  const odd = s.view(off, local(2026, 6, 1, 12), { weather: '"><script>' });
+  assert.ok(odd.includes('<div class="wx is-">') && !odd.includes('<script>'), 'unknown weather is the usual sky');
+  assert.ok(!s.view(off, local(2026, 6, 1, 12), {}).includes('class="clouds"'));
+  // The Weather preview options are the ones Java reads.
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../kiosk-satellite-plugin.json'), 'utf8'));
+  const javaPreviews = advent.match(/WEATHER_PREVIEWS = Arrays.asList\(([^)]+)\)/)[1].match(/"([^"]+)"/g).map(x => x.slice(1, -1));
+  assert.deepStrictEqual(manifest.settings.find(x => x.key === 'weatherPreview').options, javaPreviews);
+  // Look classes never collide with the page's own, as "snow" once did with the falling snow layer.
+  assert.ok(!/class="(wx|haze) (?!is-)/.test(s.view(off, local(2026, 6, 1, 12), { weather: 'snow' })));
+}
 console.log('santa.test.js passed in ' + (process.env.TZ || 'local time'));

@@ -35,13 +35,16 @@ final class AdventView extends View {
         private final ZoneId zone;
         private final AtomicReference<String> openedDay;
         private final boolean preview;
+        private final String weather;
 
-        Factory(LongSupplier clock, Supplier<SantaPlugin.Shown> settings, ZoneId zone, AtomicReference<String> openedDay, boolean preview) {
+        Factory(LongSupplier clock, Supplier<SantaPlugin.Shown> settings, ZoneId zone, AtomicReference<String> openedDay, boolean preview,
+                String weather) {
             this.clock = clock;
             this.settings = settings;
             this.zone = zone;
             this.openedDay = openedDay;
             this.preview = preview;
+            this.weather = weather;
         }
 
         /** Where this view keeps today's opened door: the real one, or the preview's own. */
@@ -49,7 +52,7 @@ final class AdventView extends View {
 
         @Override
         public View create(Context context, KsTheme theme) {
-            return new AdventView(context, theme, clock, settings, zone, openedDay, preview);
+            return new AdventView(context, theme, clock, settings, zone, openedDay, preview, weather);
         }
 
         @Override
@@ -70,6 +73,7 @@ final class AdventView extends View {
     private final ZoneId zone;
     private final AtomicReference<String> openedDay;
     private final boolean preview;
+    private final String weather; // Advent.weatherLook's sky; a change republishes, so a new view
     private final Paint background = new Paint();
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -79,7 +83,8 @@ final class AdventView extends View {
     private final Typeface bold, regular, display;
     private final Paint aurora = new Paint(Paint.ANTI_ALIAS_FLAG), aurora2 = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path pines = new Path(), wire = new Path();
-    private float[] stars = new float[0];
+    private float[] stars = new float[0], drops = new float[0];
+    private final Paint cloud = new Paint(Paint.ANTI_ALIAS_FLAG), haze = new Paint();
     private float[][] bulbs = new float[0][];
     private Advent.Layout layout = Advent.Layout.of(1280, 800);
     private float scale = 1, offsetX, offsetY;
@@ -102,7 +107,7 @@ final class AdventView extends View {
     };
 
     AdventView(Context context, KsTheme theme, LongSupplier clock, Supplier<SantaPlugin.Shown> settings, ZoneId zone,
-               AtomicReference<String> openedDay, boolean preview) {
+               AtomicReference<String> openedDay, boolean preview, String weather) {
         super(context);
         setClickable(true); // so TalkBack offers to activate it, which opens today's door
         this.clock = clock;
@@ -110,6 +115,7 @@ final class AdventView extends View {
         this.zone = zone;
         this.openedDay = openedDay;
         this.preview = preview;
+        this.weather = weather == null ? "" : weather;
         Typeface b = theme.typeface(700), r = theme.typeface(400);
         bold = b != null ? b : Typeface.DEFAULT_BOLD;
         regular = r != null ? r : Typeface.DEFAULT;
@@ -154,7 +160,7 @@ final class AdventView extends View {
         offsetX = (w - layout.width * scale) / 2;
         offsetY = (h - layout.height * scale) / 2;
         background.setShader(new RadialGradient(w / 2f, h * 1.2f, Math.max(w, h) * 1.1f,
-            new int[] {0xFF1B2A5A, 0xFF0B1330}, new float[] {0, 0.7f}, Shader.TileMode.CLAMP));
+            sky(), new float[] {0, 0.7f}, Shader.TileMode.CLAMP));
         buildScenery();
     }
 
@@ -179,6 +185,19 @@ final class AdventView extends View {
             pines.lineTo(cx + half, base);
             pines.close();
         }
+        // Rain streaks or snowflakes, held still: the page's fall is compositor-only CSS, here it would redraw every door.
+        boolean rain = weather.equals("rain") || weather.equals("storm");
+        // "" is the north's default snowy night, as the page's falling snow.
+        drops = rain || weather.equals("snow") || weather.isEmpty() ? new float[120 * 4] : new float[0];
+        r = Advent.randoms(13, drops.length);
+        for (int i = 0; i < drops.length; i += 4) {
+            drops[i] = (float) (r[i] * w);
+            drops[i + 1] = (float) (r[i + 1] * h);
+            drops[i + 2] = (float) (rain ? 10 + r[i + 2] * 10 : 1 + r[i + 2] * 1.8);
+            drops[i + 3] = (float) (0.25 + r[i + 3] * 0.45);
+        }
+        cloud.setShader(new RadialGradient(0, 0, 1, 0x40AAB3D6, 0x00AAB3D6, Shader.TileMode.CLAMP));
+        haze.setShader(new LinearGradient(0, h - 320, 0, h, 0x00AAB3D6, 0x59AAB3D6, Shader.TileMode.CLAMP));
         // The aurora: two soft ellipses, drawn as circles squashed by the canvas.
         aurora.setShader(new RadialGradient(0, 0, w * 0.45f, new int[] {0x214CD98C, 0x004CD98C}, new float[] {0, 0.7f}, Shader.TileMode.CLAMP));
         aurora2.setShader(new RadialGradient(0, 0, w * 0.40f, new int[] {0x1C7CA0FF, 0x007CA0FF}, new float[] {0, 0.7f}, Shader.TileMode.CLAMP));
@@ -194,19 +213,57 @@ final class AdventView extends View {
         }
     }
 
+    /** The sky gradient's inner and outer colours for the weather, as santa.css .wx. */
+    private int[] sky() {
+        switch (weather) {
+            case "cloudy": case "rain": case "storm": return new int[] {0xFF2A3346, 0xFF121722};
+            case "snow": return new int[] {0xFF34405A, 0xFF161D2E};
+            case "fog": return new int[] {0xFF2A3550, 0xFF111A33};
+            case "sunny": return new int[] {0xFF26588F, 0xFF0F2C5C}; // a deep day blue, so the light text still reads
+            default: return new int[] {0xFF1B2A5A, 0xFF0B1330};
+        }
+    }
+
     private void drawScenery(Canvas canvas) {
         float w = layout.width, h = layout.height;
+        boolean clear = weather.isEmpty() || weather.equals("clear"), starry = clear || weather.equals("partly") || weather.equals("fog");
         fill.setShader(null);
-        for (int i = 0; i < stars.length; i += 4) {
-            fill.setColor(Color.argb((int) (255 * stars[i + 3]), 255, 255, 255));
+        for (int i = 0; starry && i < stars.length; i += 4) {
+            float a = weather.equals("fog") ? 0.3f : 1; // stars faint through the fog
+            fill.setColor(Color.argb((int) (255 * stars[i + 3] * a), 255, 255, 255));
             canvas.drawCircle(stars[i], stars[i + 1], stars[i + 2], fill);
         }
-        drawGlow(canvas, aurora, w * 0.28f, 40 + 300 * 0.45f, w * 0.45f, 300 * 0.40f);
-        drawGlow(canvas, aurora2, w * 0.70f, 40 + 300 * 0.35f, w * 0.40f, 300 * 0.35f);
+        if (clear) {
+            drawGlow(canvas, aurora, w * 0.28f, 40 + 300 * 0.45f, w * 0.45f, 300 * 0.40f);
+            drawGlow(canvas, aurora2, w * 0.70f, 40 + 300 * 0.35f, w * 0.40f, 300 * 0.35f);
+        }
+        int clouds = weather.equals("partly") ? 3 : weather.matches("cloudy|rain|snow|storm") ? Advent.CLOUDS.length : 0; // as santa.js cloudsHtml
+        for (int i = 0; i < clouds; i++) {
+            float[] c = Advent.CLOUDS[i];
+            canvas.save();
+            canvas.translate(c[0] * w, c[1] * h);
+            canvas.scale(c[2] * w, c[3] * h);
+            canvas.drawCircle(0, 0, 1, cloud);
+            canvas.restore();
+        }
         fill.setColor(0xFF0D1636);
         canvas.drawPath(pines, fill);
         fill.setColor(0x29DCE6FF);
         canvas.drawRect(0, h - 10, w, h, fill);
+        if (weather.equals("fog")) canvas.drawRect(0, h - 320, w, h, haze);
+        boolean rain = weather.equals("rain") || weather.equals("storm");
+        line.setStrokeWidth(1.5f);
+        for (int i = 0; i < drops.length; i += 4) {
+            float x = drops[i], y = drops[i + 1], size = drops[i + 2];
+            int a = (int) (255 * drops[i + 3]);
+            if (rain) {
+                line.setColor(Color.argb(a, 180, 200, 255));
+                canvas.drawLine(x, y, x - size * 0.2f, y + size, line);
+            } else {
+                fill.setColor(Color.argb(a, 255, 255, 255));
+                canvas.drawCircle(x, y, size, fill);
+            }
+        }
     }
 
     private static void drawGlow(Canvas canvas, Paint paint, float cx, float cy, float rx, float ry) {

@@ -8,7 +8,7 @@
 
 A [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) plugin that adds a Christmas screensaver. It counts the sleeps to Christmas Eve, opens an advent calendar through December with a door for kids to tap each day, counts down to Santa's takeoff, then follows him around the world on a live map using Google Santa Tracker's route. A bedtime banner walks kids to bed on Christmas Eve and keeps them there until morning.
 
-It runs entirely on the kiosk, from its clock and time zone. There is no network or Home Assistant access.
+It runs entirely on the kiosk, from its clock and time zone, with no network access. Optionally, it can follow a Home Assistant weather entity, so the sky outside the window is the sky on screen.
 
 > [!NOTE]
 > This plugin was created with assistance from AI (Claude Code). Every change is tested and reviewed. See [Tested devices](#tested-devices) for the hardware it has run on.
@@ -65,6 +65,7 @@ adb shell 'getprop ro.product.device; getprop ro.build.version.release; getprop 
 - **Our house.** Kiosk Satellite doesn't give plugins the device's location, so the countdown uses the stop named after the kiosk's time zone: America/Edmonton counts down to Edmonton, six minutes after Calgary. When the zone's city isn't on Santa's route, it uses the stop he reaches closest to local midnight.
 - **The advent calendar is a native view, so doors can be tapped.** A double tap anywhere still closes the screensaver. An opened door is remembered until Kiosk Satellite restarts; after a restart, today's door needs another tap. Every other screen is a web page.
 - **Festive touches everywhere.** Fairy lights twinkle across the top, two groups taking turns. The calendar and countdown screens have a starry sky, a faint aurora and snowy pines. Closed doors are wrapped like presents. Rudolph's red nose leads the sleigh on the moon and on the map.
+- **The weather outside, if you like.** Choose a Home Assistant weather entity and the countdown and advent screens show a clear night, a sunny day, clouds, fog, rain, snow or a storm. Snow falls only when it's snowing, so a warm Christmas stays warm. Without an entity, kiosks in the northern hemisphere keep the snowy night, and southern ones (Australia, New Zealand, South America, southern Africa and every other time zone south of the equator) get a clear summer night with no snow. If Home Assistant can't be reached or the entity is unavailable, the default sky comes back. The live map doesn't change. On the tap-to-open advent calendar the rain and snow hold still, to save power.
 - **Light on power.** Animations are compositor-only CSS or short native bursts. The page stops while the screen is hidden, and a Sleep banner holds everything still.
 
 ## Bedtime banner
@@ -94,6 +95,7 @@ On Christmas Eve a banner at the top of the screen walks kids toward bed, then k
 | Setting | Default | Notes |
 | --- | --- | --- |
 | Numbers and titles font | Storybook | The font for door numbers, the big countdown, city names and the presents count: Storybook (serif), Clean (sans-serif), Playful (casual), Script (cursive) or Typewriter. Captions and banners stay sans-serif |
+| Weather entity | Empty | Optional. A Home Assistant weather entity, such as `weather.home`. Its current condition sets the sky on the countdown and advent screens. Empty keeps the snowy night, or a clear one in southern time zones |
 | Takeoff countdown | On | Days, hours and minutes to takeoff on the off-season and advent screens. Christmas Eve morning always counts down |
 | Our house countdown | On | During the flight, how long until Santa reaches our house. See [How it works](#how-it-works) |
 | Show seconds | Off | Every countdown ticks each second. The screen redraws every second, so it uses a little more power |
@@ -101,10 +103,11 @@ On Christmas Eve a banner at the top of the screen walks kids toward bed, then k
 | Banner states | The rows above | Up to 16. Each has **Show**, **Day** (Dec 24, Dec 25, or every night Dec 1–23), **Hour** and **Minute** (every 15 minutes), **Emoji**, **Text**, **Second line** and **Style** (Normal, Highlight, Red alert, Sleep or Morning). Empty text hides the banner from that time |
 | Preview | Off | Shows the screensaver as it looks at another time of year: Off-season, Advent (Dec 7), Pre-flight, Live, Bedtime (red alert), Home or Custom. Time keeps moving from that moment, and a Preview label shows on screen |
 | Preview time | Empty | Shown for Custom: a local date and time such as `2026-12-24 18:30` |
+| Weather preview | Off | Shows one weather sky (Clear night, Sunny, Partly cloudy, Cloudy, Fog, Rain, Snow or Storm) in place of the entity's, to check each look |
 
 ## Data and privacy
 
-The plugin only uses the `screensaver` capability. The screensaver runs inside Kiosk Satellite with no network access, no Home Assistant access and no access to Kiosk Satellite's settings. It reads the kiosk's clock and time zone, stores nothing beyond its own settings, and sends nothing anywhere.
+The plugin uses the `screensaver` and `host.read` capabilities. `host.read` is only used to follow the weather entity you choose, through Kiosk Satellite's own Home Assistant connection. The plugin never sees the token, reads only that entity's condition, and changes nothing in Home Assistant. With no entity chosen it reads nothing. The screensaver has no network access and no access to Kiosk Satellite's settings. It stores nothing beyond its own settings and sends nothing anywhere.
 
 ## Credits
 
