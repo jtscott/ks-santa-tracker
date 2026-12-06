@@ -120,7 +120,7 @@ The plugin uses the `screensaver` and `host.read` capabilities. `host.read` is o
 - Santa's route, with its stops, times and presents counts, is [Google Santa Tracker](https://santatracker.google.com)'s, with the place photos removed. Google states no license for it; it is used with credit. `tools/santa_data.py` rebuilds `assets/santa/route.js` from it.
 - The world map is [Natural Earth](https://www.naturalearthdata.com) 1:110m land, public domain.
 - The package carries these credits in `assets/santa/CREDITS.txt`.
-- [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) by Javier Larrea, whose [plugin SDK and tools](https://github.com/jxlarrea/kiosk-satellite-plugins) (Apache-2.0) are in `sdk/` and `tools/`. `tools/community_plugins.py` carries the DEX size check from [Screensaver Agenda](https://github.com/jtscott/ks-screensaver-agenda).
+- [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) by Javier Larrea, whose [plugin SDK and tools](https://github.com/jxlarrea/kiosk-satellite-plugins) (Apache-2.0) are in `sdk/` and `tools/`. `tools/community_plugins.py` carries the DEX size and forged-size checks from [Screensaver Agenda](https://github.com/jtscott/ks-screensaver-agenda).
 
 ## Development
 
