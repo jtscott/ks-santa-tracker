@@ -33,6 +33,12 @@ Then open **Settings > Screensaver > Screensaver mode** and choose **Christmas C
 
 To see every screen now, set **Preview** in the plugin's settings to Advent, Live, Bedtime and so on. Set it back to Off when you're done.
 
+## Support
+
+If this plugin is useful to you, you can support its development here:
+
+[![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=N34GTJYSF8WDW)
+
 ## Requirements
 
 **Kiosk Satellite 2026.11.1 or later.** The manifest sets `minAppVersion`, so Kiosk Satellite 2026.10.40 and later refuse to install the plugin on an older release.
