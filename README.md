@@ -130,6 +130,8 @@ The plugin uses the `screensaver`, `host.read` and `host.control` capabilities. 
 
 Needs JDK 17+, Python 3, Node.js and an Android SDK with platform 35 and build-tools.
 
+Maintenance follows a two-week cycle; see [MAINTENANCE.md](MAINTENANCE.md) for its scope and rules.
+
 ```sh
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=$HOME/Library/Android/sdk
