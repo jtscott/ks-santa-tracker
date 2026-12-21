@@ -151,6 +151,69 @@ final class Advent {
         float doorY(int index) { return top + (index / columns) * (DOOR_H + GAP); }
     }
 
+    /**
+     * The alarm panel over the caption and meta lines, in stage units, with the hint below it left showing. Landscape
+     * puts the line on the left and the buttons on the right; portrait puts the buttons under the line.
+     */
+    static final class AlarmPanel {
+        static final int OUTSIDE = -1, PANEL = -2; // hit(): a tap off the panel, or on it but beside the buttons
+        final float left, top, right, bottom, titleX, titleY, titleRight;
+        final boolean centered; // portrait centers the line
+        final String title;
+        final String[][] buttons; // [label, command]
+        final float[][] boxes; // [left, top, right, bottom] for each button
+
+        private AlarmPanel(Layout l, String title, String[][] buttons) {
+            this.title = title;
+            this.buttons = buttons;
+            boolean portrait = l.columns == 4;
+            left = 32;
+            right = l.width - 32;
+            top = l.captionY - 40; // just under the doors' tap slack
+            bottom = l.hintY - 24;
+            centered = portrait;
+            boxes = new float[buttons.length][];
+            float w = portrait ? 300 : 200, h = portrait ? 96 : 76, gap = 24;
+            float row = buttons.length * w + Math.max(0, buttons.length - 1) * gap;
+            float x = portrait ? (l.width - row) / 2 : right - 24 - row;
+            float y = portrait ? top + 140 : (top + bottom - h) / 2;
+            for (int i = 0; i < buttons.length; i++, x += w + gap) boxes[i] = new float[] {x, y, x + w, y + h};
+            titleX = portrait ? l.width / 2 : left + 32;
+            titleY = portrait ? top + 70 : (top + bottom) / 2;
+            titleRight = portrait ? right - 24 : (buttons.length > 0 ? boxes[0][0] : right) - 24;
+        }
+
+        /** The panel for this alarm, or null when it is unknown or idle. */
+        static AlarmPanel of(Layout l, SantaPlugin.AlarmShown alarm, boolean h24) {
+            String title = alarm == null ? null : alarm.title(h24);
+            return title == null ? null : new AlarmPanel(l, title, alarm.buttons());
+        }
+
+        /** The button under a stage point, PANEL elsewhere on the panel, or OUTSIDE. */
+        int hit(float x, float y) {
+            if (x < left || x > right || y < top || y > bottom) return OUTSIDE;
+            for (int i = 0; i < boxes.length; i++) {
+                float[] b = boxes[i];
+                if (x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]) return i;
+            }
+            return PANEL;
+        }
+
+        /** The command of the button under a stage point, or null. */
+        String commandAt(float x, float y) {
+            int i = hit(x, y);
+            return i >= 0 ? buttons[i][1] : null;
+        }
+
+        /**
+         * What a lift runs: the command the finger went down on, only if the button under it now has the same one. A
+         * phase change mid-press can put Stop where Snooze was, and that must not send Stop.
+         */
+        static String tap(String down, AlarmPanel up, float x, float y) {
+            return down != null && up != null && down.equals(up.commandAt(x, y)) ? down : null;
+        }
+    }
+
     /** Door color for a grid position counted from 1, as santa.css: 0 red, 1 green, 2 blue. */
     /** The font setting's options, and the Android font family for each; null is the KS theme's own. As santa.js FONTS. */
     static final List<String> FONTS = Arrays.asList("Storybook", "Clean", "Playful", "Script", "Typewriter");

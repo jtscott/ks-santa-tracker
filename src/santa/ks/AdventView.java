@@ -12,12 +12,15 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.os.SystemClock;
+import android.text.format.DateFormat;
 import android.view.MotionEvent;
 import android.view.View;
 
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
@@ -36,27 +39,42 @@ final class AdventView extends View {
         private final AtomicReference<String> openedDay;
         private final boolean preview;
         private final String weather;
+        private final Supplier<SantaPlugin.AlarmShown> alarm;
+        private final Consumer<String> command;
+        private final Set<View> views;
 
         Factory(LongSupplier clock, Supplier<SantaPlugin.Shown> settings, ZoneId zone, AtomicReference<String> openedDay, boolean preview,
-                String weather) {
+                String weather, Supplier<SantaPlugin.AlarmShown> alarm, Consumer<String> command, Set<View> views) {
             this.clock = clock;
             this.settings = settings;
             this.zone = zone;
             this.openedDay = openedDay;
             this.preview = preview;
             this.weather = weather;
+            this.alarm = alarm;
+            this.command = command;
+            this.views = views;
         }
 
         /** Where this view keeps today's opened door: the real one, or the preview's own. */
         AtomicReference<String> openedDay() { return openedDay; }
 
+        /** The alarm this factory's views draw: always null unless it was published with the alarm flag. */
+        SantaPlugin.AlarmShown alarm() { return alarm.get(); }
+
+        /** What a panel button does. */
+        Consumer<String> command() { return command; }
+
         @Override
         public View create(Context context, KsTheme theme) {
-            return new AdventView(context, theme, clock, settings, zone, openedDay, preview, weather);
+            AdventView view = new AdventView(context, theme, clock, settings, zone, openedDay, preview, weather, alarm, command);
+            views.add(view);
+            return view;
         }
 
         @Override
         public void onDestroy(View view) {
+            views.remove(view);
             ((AdventView) view).stop();
         }
     }
@@ -74,6 +92,16 @@ final class AdventView extends View {
     private final AtomicReference<String> openedDay;
     private final boolean preview;
     private final String weather; // Advent.weatherLook's sky; a change republishes, so a new view
+    private final Supplier<SantaPlugin.AlarmShown> alarm;
+    private final Consumer<String> command;
+    private Advent.AlarmPanel panel; // as last drawn, for taps
+    // The panel is built once per alarm state, 24-hour setting and layout, not every frame.
+    private SantaPlugin.AlarmShown panelAlarm;
+    private boolean panelH24;
+    private Advent.Layout panelLayout;
+    private boolean h24; // the device's 24-hour setting, read on attach and each 30 s tick
+    private boolean onPanel; // the finger went down on the panel, so this touch is the panel's
+    private String pressed; // the command of the button it went down on, or null
     private final Paint background = new Paint();
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -101,14 +129,18 @@ final class AdventView extends View {
     private final Runnable minute = new Runnable() {
         @Override
         public void run() {
+            h24 = DateFormat.is24HourFormat(getContext());
             invalidate(); // the day can change while it shows
             postDelayed(this, 30_000);
         }
     };
 
     AdventView(Context context, KsTheme theme, LongSupplier clock, Supplier<SantaPlugin.Shown> settings, ZoneId zone,
-               AtomicReference<String> openedDay, boolean preview, String weather) {
+               AtomicReference<String> openedDay, boolean preview, String weather, Supplier<SantaPlugin.AlarmShown> alarm,
+               Consumer<String> command) {
         super(context);
+        this.alarm = alarm;
+        this.command = command;
         setClickable(true); // so TalkBack offers to activate it, which opens today's door
         this.clock = clock;
         this.settings = settings;
@@ -143,6 +175,7 @@ final class AdventView extends View {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        h24 = DateFormat.is24HourFormat(getContext());
         post(minute);
     }
 
@@ -405,9 +438,20 @@ final class AdventView extends View {
             if (drawBanner(canvas, banner, uptime)) wait = Math.min(wait, 50);
         }
         if (preview) drawText(canvas, "Preview", layout.height - 52, 15, GOLD, bold);
+        SantaPlugin.AlarmShown a = alarm.get();
+        if (a == null || a.phase.equals("idle")) {
+            panel = null;
+            panelAlarm = null;
+        } else if (a != panelAlarm || h24 != panelH24 || layout != panelLayout) {
+            panel = Advent.AlarmPanel.of(layout, a, h24);
+            panelAlarm = a;
+            panelH24 = h24;
+            panelLayout = layout;
+        }
+        if (panel != null) drawAlarm(canvas, panel);
         canvas.restore();
 
-        String next = lead + rest;
+        String next = panel != null ? panel.title + ". " + lead + rest : lead + rest;
         if (!next.equals(description)) {
             description = next;
             setContentDescription(next);
@@ -415,6 +459,34 @@ final class AdventView extends View {
         removeCallbacks(nextFrame);
         if (animating) postInvalidateOnAnimation();
         else if (wait != Long.MAX_VALUE) postDelayed(nextFrame, wait);
+    }
+
+    /** The alarm over the caption: opaque, after the Sleep scrim, so it reads at night. */
+    private void drawAlarm(Canvas canvas, Advent.AlarmPanel p) {
+        rect.set(p.left, p.top, p.right, p.bottom);
+        fill.setShader(null);
+        fill.setColor(0xFF7D1820);
+        canvas.drawRoundRect(rect, 24, 24, fill);
+        line.setStrokeWidth(3);
+        line.setColor(GOLD);
+        canvas.drawRoundRect(rect, 24, 24, line);
+        text.setTextAlign(p.centered ? Paint.Align.CENTER : Paint.Align.LEFT);
+        text.setTypeface(display);
+        float size = 40;
+        text.setTextSize(size);
+        float room = p.centered ? (p.titleRight - p.left - 24) : p.titleRight - p.titleX, width = text.measureText(p.title);
+        if (width > room) text.setTextSize(size * room / width); // a long label shrinks rather than running under a button
+        text.setColor(INK);
+        Paint.FontMetrics m = text.getFontMetrics();
+        canvas.drawText(p.title, p.titleX, p.titleY - (m.ascent + m.descent) / 2, text);
+        text.setTextAlign(Paint.Align.CENTER);
+        for (int i = 0; i < p.boxes.length; i++) {
+            float[] b = p.boxes[i];
+            rect.set(b[0], b[1], b[2], b[3]);
+            fill.setColor(p.buttons[i][1].equals(pressed) ? 0xFFFFE08A : GOLD);
+            canvas.drawRoundRect(rect, 18, 18, fill);
+            drawText(canvas, p.buttons[i][0], (b[1] + b[3]) / 2, 34, 0xFF3A0A10, bold, (b[0] + b[2]) / 2);
+        }
     }
 
     /**
@@ -582,13 +654,41 @@ final class AdventView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) return true;
-        if (event.getActionMasked() != MotionEvent.ACTION_UP) return false;
+        float sx = (event.getX() - offsetX) / scale, sy = (event.getY() - offsetY) / scale;
+        Advent.AlarmPanel p = panel;
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                onPanel = p != null && p.hit(sx, sy) != Advent.AlarmPanel.OUTSIDE;
+                pressed = onPanel ? p.commandAt(sx, sy) : null;
+                if (pressed != null) invalidate();
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                if (pressed != null) invalidate();
+                onPanel = false;
+                pressed = null;
+                return true;
+            case MotionEvent.ACTION_UP:
+                break;
+            default:
+                return onPanel;
+        }
+        String down = pressed;
+        boolean panelTouch = onPanel;
+        onPanel = false;
+        pressed = null;
+        if (panelTouch) {
+            // The panel took this tap: a button only if it still sends what the finger went down on, never a door.
+            String run = Advent.AlarmPanel.tap(down, p, sx, sy);
+            if (down != null) invalidate();
+            if (run != null) command.accept(run);
+            return true;
+        }
+        if (ringing()) return true;
         int day = Advent.adventDay(clock.getAsLong(), zone);
         if (day == 0) return true;
         int i = indexOf(day);
-        float x = (event.getX() - offsetX) / scale - layout.doorX(i);
-        float y = (event.getY() - offsetY) / scale - layout.doorY(i);
+        float x = sx - layout.doorX(i);
+        float y = sy - layout.doorY(i);
         // A little slack around the door: small fingers.
         if (x >= -GAP && x <= DOOR_W + GAP && y >= -GAP && y <= DOOR_H + GAP) performClick();
         return true;
@@ -599,12 +699,18 @@ final class AdventView extends View {
     public boolean performClick() {
         long now = clock.getAsLong();
         String key = Advent.dayKey(now, zone);
-        if (Advent.adventDay(now, zone) > 0 && !key.equals(openedDay.get())) {
+        // While an alarm rings, a tap is for Snooze or Stop, not today's door.
+        if (!ringing() && Advent.adventDay(now, zone) > 0 && !key.equals(openedDay.get())) {
             openedDay.set(key);
             flipStart = SystemClock.uptimeMillis();
             invalidate();
         }
         return super.performClick();
+    }
+
+    private boolean ringing() {
+        SantaPlugin.AlarmShown a = alarm.get();
+        return a != null && a.ringing();
     }
 
     private static int indexOf(int door) {

@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "santa-tracker",
   "name": "Santa Tracker",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "minAndroidSdk": 26,
   "minAppVersion": "2026.11.1",
   "entryClass": "santa.ks.SantaPlugin",
@@ -13,7 +13,8 @@
   "icon": "icon.png",
   "capabilities": [
     "screensaver",
-    "host.read"
+    "host.read",
+    "host.control"
   ],
   "groups": [
     {
@@ -27,6 +28,9 @@
     },
     {
       "title": "Bedtime banner"
+    },
+    {
+      "title": "Alarms"
     },
     {
       "title": "Testing"
@@ -297,6 +301,14 @@
           "description": "Highlight has a gold edge. Red alert is red and pulses slowly. Sleep dims the banner and the whole screen. Morning is green."
         }
       ]
+    },
+    {
+      "key": "alarms",
+      "type": "boolean",
+      "title": "Show alarms on the calendar",
+      "default": false,
+      "group": "Alarms",
+      "description": "From Dec 1 to Dec 23, a sunrise, a ring and a snooze show on the advent calendar, with big Snooze and Stop buttons, and a double tap closes it. On other days, and on Kiosk Satellite 2026.12.9 and older, Kiosk Satellite's own alarm screen shows them."
     },
     {
       "key": "preview",

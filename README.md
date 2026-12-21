@@ -45,6 +45,8 @@ If this plugin is useful to you, you can support its development here:
 
 Tapping an advent door needs a Kiosk Satellite release with touch screensavers. On older releases the calendar is the web page instead, and today's door jiggles and opens by itself.
 
+**Show alarms on the calendar** needs Kiosk Satellite 2026.12.10 or later. On older releases Kiosk Satellite's own alarm screen shows them, as with the switch off.
+
 ## Tested devices
 
 | Model | Codename | Android | Supported firmware fingerprint | Kernel | Status |
@@ -72,6 +74,7 @@ adb shell 'getprop ro.product.device; getprop ro.build.version.release; getprop 
 - **The advent calendar is a native view, so doors can be tapped.** A double tap anywhere still closes the screensaver. An opened door is remembered until Kiosk Satellite restarts; after a restart, today's door needs another tap. Every other screen is a web page.
 - **Festive touches everywhere.** Fairy lights twinkle across the top, two groups taking turns. The calendar and countdown screens have a starry sky, a faint aurora and snowy pines. Closed doors are wrapped like presents. Rudolph's red nose leads the sleigh on the moon and on the map.
 - **The weather outside, if you like.** Choose a Home Assistant weather entity and the countdown and advent screens show a clear night, a sunny day, clouds, fog, rain, snow or a storm. Snow falls only when it's snowing, so a warm Christmas stays warm. Without an entity, kiosks in the northern hemisphere keep the snowy night, and southern ones (Australia, New Zealand, South America, southern Africa and every other time zone south of the equator) get a clear summer night with no snow. If Home Assistant can't be reached or the entity is unavailable, the default sky comes back. The live map doesn't change. On the tap-to-open advent calendar the rain and snow hold still, to save power.
+- **Alarms on the calendar, if you like.** With **Show alarms on the calendar** on, an alarm from **Settings > Alarms** rings over the advent calendar instead of on Kiosk Satellite's alarm screen, from Dec 1 to Dec 23. A ring shows the alarm's name with big **Snooze** and **Stop** buttons; a sunrise shows its ring time and a snooze when it rings again, each with **Stop** (on a sunrise, Stop skips the ring). While it rings, a tap opens no door, and a double tap closes the screensaver and moves the alarm to its own screen. The switch is off by default.
 - **Light on power.** Animations are compositor-only CSS or short native bursts. The page stops while the screen is hidden, and a Sleep banner holds everything still.
 
 ## Bedtime banner
@@ -107,13 +110,14 @@ On Christmas Eve a banner at the top of the screen walks kids toward bed, then k
 | Show seconds | Off | Every countdown ticks each second. The screen redraws every second, so it uses a little more power |
 | Bedtime banner | On | Off hides every banner |
 | Banner states | The rows above | Up to 16. Each has **Show**, **Day** (Dec 24, Dec 25, or every night Dec 1–23), **Hour** and **Minute** (every 15 minutes), **Emoji**, **Text**, **Second line** and **Style** (Normal, Highlight, Red alert, Sleep or Morning). Empty text hides the banner from that time |
+| Show alarms on the calendar | Off | From Dec 1 to Dec 23 a sunrise, a ring and a snooze show on the advent calendar, with Snooze and Stop. On other days, and on Kiosk Satellite 2026.12.9 and older, Kiosk Satellite's own alarm screen shows them |
 | Preview | Off | Shows the screensaver as it looks at another time of year: Off-season, Advent (Dec 7), Pre-flight, Live, Bedtime (red alert), Home or Custom. Time keeps moving from that moment, and a Preview label shows on screen |
 | Preview time | Empty | Shown for Custom: a local date and time such as `2026-12-24 18:30` |
 | Weather preview | Off | Shows one weather sky (Clear night, Sunny, Partly cloudy, Cloudy, Fog, Rain, Snow or Storm) in place of the entity's, to check each look |
 
 ## Data and privacy
 
-The plugin uses the `screensaver` and `host.read` capabilities. `host.read` is only used to follow the weather entity you choose, through Kiosk Satellite's own Home Assistant connection. The plugin never sees the token, reads only that entity's condition, and changes nothing in Home Assistant. With no entity chosen it reads nothing. The screensaver has no network access and no access to Kiosk Satellite's settings. It stores nothing beyond its own settings and sends nothing anywhere.
+The plugin uses the `screensaver`, `host.read` and `host.control` capabilities. `host.read` is used to follow the weather entity you choose, through Kiosk Satellite's own Home Assistant connection, and, with **Show alarms on the calendar** on, the kiosk's alarm state (whether one is ringing, snoozed or in its sunrise, its name and time; never the alarm list). `host.control` is only used for the panel's Snooze and Stop buttons, and only with that switch on. The plugin never sees the token, reads only that entity's condition, and changes nothing in Home Assistant. With no entity chosen it reads nothing. The screensaver has no network access and no access to Kiosk Satellite's settings. It stores nothing beyond its own settings and sends nothing anywhere.
 
 ## Credits
 
@@ -135,7 +139,7 @@ python3 tools/build.py --android-platform 35
 
 `tools/test.py` also runs `tests/santa.test.js` under five time zones (UTC−11, UTC−10, Los Angeles, New York and UTC+14), since the date rules change at the edges.
 
-To test a local build, install `dist/santa-tracker-<version>.zip` with **Plugin Manager > Developer Tools > Install from ZIP**, on the kiosk or in the remote admin. Use **Preview** to step through every screen.
+To test a local build, install `dist/santa-tracker-<version>.zip` with **Plugin Manager > Developer Tools > Install from ZIP**, on the kiosk or in the remote admin. Use **Preview** to step through every screen. To check alarms, turn on **Show alarms on the calendar**, set an alarm a few minutes ahead in **Settings > Alarms** (one with a sunrise too) and let it ring over the advent calendar: check Snooze, Stop, the snoozed line, Stop during the sunrise, a double tap, and the panel next to At a Glance and the corner widgets, in landscape and portrait. Preview **Advent** shows the calendar outside December.
 
 Releases are built by GitHub Actions: publishing a GitHub release tagged `vX.Y.Z` runs `.github/workflows/build.yml`, which tests, builds and attaches the manifest, ZIP and checksum.
 
